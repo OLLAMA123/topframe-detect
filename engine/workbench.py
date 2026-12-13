@@ -98,6 +98,7 @@ class Workbench:
         self.messages = Queue()
         self.cancelled = Event()
         self.busy = False
+        self.background_batch = False
         self.watching_paused = False
         self.source_timer = None
         self.files_seen = None
@@ -334,7 +335,7 @@ class Workbench:
             return
         self.start([("file", str(path), "Files", path) for path in chosen], retain=True)
 
-    def start(self, items, retain=False):
+    def start(self, items, retain=False, background=False):
         if not items or self.busy:
             if items:
                 self.status.set("Scan already running. Cancel it to start another.")
@@ -342,6 +343,7 @@ class Workbench:
         if retain:
             self.repeat_request = items[-1]
         self.busy = True
+        self.background_batch = background
         self.amount.set(0)
         self.status.set(f"Scanning {len(items)} item{'s' if len(items) != 1 else ''} locally…")
         self.cancelled.clear()
@@ -376,6 +378,7 @@ class Workbench:
                     changed = True
                 else:
                     self.busy = False
+                    self.background_batch = False
                     self.status.set("Batch stopped." if value else "Scan complete.")
                     self.save_activity()
         except Empty:
@@ -552,6 +555,8 @@ class Workbench:
 
     def toggle_pause(self):
         self.watching_paused = not self.watching_paused
+        if self.watching_paused and self.background_batch:
+            self.cancelled.set()
         self.schedule_sources()
         self.status.set("Background watches paused." if self.watching_paused else "Background watches resumed.")
         self.show("Sources")
@@ -591,7 +596,7 @@ class Workbench:
                     self.clipboard_seen = digest
                     tasks.append(("text", text, "Clipboard", None))
         if tasks:
-            self.start(tasks)
+            self.start(tasks, background=True)
         if not self.busy and self.prefs["folders"] and not self.snapshot_pending:
             folders = tuple(self.prefs["folders"])
             current_prefs = dict(self.prefs)
@@ -608,14 +613,14 @@ class Workbench:
                     self.root.after(200, collect)
                     return
                 self.snapshot_pending = False
-                if self.busy or self.watching_paused or current_prefs != self.prefs:
+                if self.busy or self.watching_paused or folders != tuple(self.prefs["folders"]) or current_prefs != self.prefs:
                     return
                 prior = self.files_seen
                 self.files_seen = current
                 if prior is not None or self.prefs["watch_existing"]:
                     prior = prior or {}
                     changed = group_files([path for path, stamp in current.items() if prior.get(path) != stamp])
-                    self.start([("file", str(path), "Watched folder", path) for path in changed[:self.prefs["batch_limit"]]])
+                    self.start([("file", str(path), "Watched folder", path) for path in changed[:self.prefs["batch_limit"]]], background=True)
 
             Thread(target=read_folders, daemon=True, name="watch-folders").start()
             self.root.after(100, collect)

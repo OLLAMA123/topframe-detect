@@ -37,7 +37,10 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Verify JavaScript
         shell: bash
-        run: find browser tests \( -name '*.js' -o -name '*.cjs' \) -exec node --check '{}' \;
+        run: |
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find browser tests \( -name '*.js' -o -name '*.cjs' \) -print0)
       - name: Build and test macOS bundle
         if: runner.os == 'macOS'
         run: |
