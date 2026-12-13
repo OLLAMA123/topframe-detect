@@ -1,9 +1,32 @@
 (() => {
   if (globalThis.topFrameDetect) return;
-  const seen = new WeakMap();
+  let seen = new WeakMap();
   const active = new WeakSet();
   let observer, changes, timer, previousText = "", generation = 0;
-  let running = false, pageBadge, sheet, inFlight = 0;
+  let running = false, pageBadge, sheet, inFlight = 0, scanned = 0;
+  const defaults = { paused: false, textEnabled: true, imageEnabled: true, flagsOnly: false, imageBudget: 30, profile: "balanced" };
+  let settings = { ...defaults };
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    for (const key of Object.keys(defaults)) if (changes[key]) settings[key] = changes[key].newValue ?? defaults[key];
+    if (changes.profile || changes.paused || changes.textEnabled || changes.imageEnabled || changes.flagsOnly) generation++;
+    if (changes.profile || settings.paused || !settings.textEnabled || changes.flagsOnly) {
+      pageBadge?.host.remove();
+      pageBadge = undefined;
+      previousText = "";
+    }
+    if (changes.paused || changes.imageEnabled || changes.flagsOnly || changes.profile) {
+      for (const label of labels.values()) label.remove();
+      labels.clear();
+      queued.clear();
+      seen = new WeakMap();
+      scanned = 0;
+      if (running && !settings.paused && settings.imageEnabled) {
+        activeImages().forEach(image => queued.add(image));
+      }
+    }
+    if (!settings.paused) { schedule(); drain(); }
+  });
   const queued = new Set();
 
   function send(kind, data, manual = false) {
@@ -27,6 +50,14 @@
     return (result?.verdict === "likely_ai" ? "Likely AI" : result?.verdict === "low_signal" ? "Low AI signal" : "Uncertain") + score;
   }
 
+  function flagged(result) {
+    return result?.verdict === "likely_ai" || result?.verdict === "declared_ai";
+  }
+
+  function activeImages() {
+    return [...document.images].filter(image => active.has(image)).slice(0, 20);
+  }
+
   function showPage(result) {
     if (!pageBadge) {
       pageBadge = badge();
@@ -46,7 +77,7 @@
   }
 
   async function scanPage() {
-    if (!running || document.hidden) return;
+    if (!running || document.hidden || settings.paused || !settings.textEnabled) return;
     const text = currentText();
     if (text === previousText || (text.match(/\S+/g)?.length || 0) < 35) return;
     previousText = text;
@@ -57,7 +88,8 @@
         if (response.error === "Scan queue full.") {
           previousText = "";
           schedule();
-        } else showPage(response);
+        } else if (!settings.flagsOnly || flagged(response) || response.error) showPage(response);
+        else { pageBadge?.host.remove(); pageBadge = undefined; }
       }
     } catch { /* Extension was removed or reloaded. */ }
   }
@@ -130,26 +162,39 @@
     });
   }
 
-  async function scanImage(image) {
+  async function scanImage(image, manual = false) {
     const url = image.currentSrc || image.src;
-    if (!url || !image.complete || Math.min(image.naturalWidth, image.naturalHeight) < 96 || seen.get(image) === url) return;
+    if (!url || !image.complete || Math.min(image.naturalWidth, image.naturalHeight) < 64 || !manual && seen.get(image) === url) {
+      return { error: "Choose a larger, fully loaded image." };
+    }
     labels.get(image)?.remove();
     labels.delete(image);
     seen.set(image, url);
     const token = generation;
     try {
       const bytes = await imageBytes(url);
-      if (!bytes || !running || generation !== token || !image.isConnected) return;
-      const answer = await send("image", bytes);
-      if (running && generation === token && image.isConnected && (image.currentSrc || image.src) === url) {
-        if (answer.error) seen.delete(image);
-        else if (labels.size < 100) place(image, answer);
+      if (!bytes || !manual && (!running || settings.paused || generation !== token) || !image.isConnected) {
+        if (seen.get(image) === url) seen.delete(image);
+        return { error: "Image bytes are unavailable on this page." };
       }
-    } catch { /* Cross-origin images can be unreadable to this page. */ }
+      const answer = await send("image", bytes, manual);
+      if ((manual || running && !settings.paused && generation === token) && image.isConnected && (image.currentSrc || image.src) === url) {
+        if (answer.error) seen.delete(image);
+        else {
+          if (!manual) scanned++;
+          if (labels.size < 100 && (manual || !settings.flagsOnly || flagged(answer))) place(image, answer);
+        }
+      }
+      return answer;
+    } catch {
+      seen.delete(image);
+      return { error: "This image cannot be read from the page." };
+    }
   }
 
   function drain() {
-    if (!running || document.hidden || inFlight || !queued.size) return;
+    if (!running || document.hidden || settings.paused || !settings.imageEnabled ||
+        scanned >= settings.imageBudget || inFlight || !queued.size) return;
     const image = queued.values().next().value;
     queued.delete(image);
     inFlight++;
@@ -201,6 +246,7 @@
 
   function stop() {
     running = false;
+    scanned = 0;
     generation++;
     previousText = "";
     clearTimeout(timer);
@@ -222,6 +268,16 @@
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message.type === "start") start();
     else if (message.type === "stop") stop();
+    else if (message.type === "scan-visible-image") {
+      const image = [...document.images].filter(item => {
+        const rect = item.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth
+          && item.complete && Math.min(item.naturalWidth, item.naturalHeight) >= 64;
+      }).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+      if (!image) { respond({ error: "No supported image is visible." }); return; }
+      scanImage(image, true).then(respond);
+      return true;
+    }
     else if (message.type === "scan-page" || message.type === "scan-selection") {
       const text = currentText(message.type === "scan-selection");
       if (!text) { respond({ error: "Select text on the page first." }); return; }
@@ -236,6 +292,7 @@
 
   async function maybeStart() {
     try {
+      settings = await chrome.storage.local.get(defaults);
       if (await chrome.runtime.sendMessage({ type: "check-site" })) start();
     } catch { /* Restricted or closed tab. */ }
   }

@@ -73,6 +73,15 @@ const article = [
     console.log("Chrome: text and image verdict badges arrived through the real native model worker.");
     const service = browser.serviceWorkers()[0];
     assert.ok(service);
+    await service.evaluate(() => chrome.storage.local.set({ paused: true }));
+    await page.waitForFunction(() => document.querySelectorAll("[data-topframe-detect]").length === 0, null, { timeout: 8000 });
+    await service.evaluate(() => chrome.storage.local.set({ paused: false }));
+    await page.waitForFunction(() => document.querySelectorAll("[data-topframe-detect]").length === 2, null, { timeout: 10_000 });
+    await service.evaluate(() => chrome.storage.local.set({ imageEnabled: false }));
+    await page.waitForFunction(() => document.querySelectorAll("[data-topframe-detect]").length === 1, null, { timeout: 8000 });
+    await service.evaluate(() => chrome.storage.local.set({ imageEnabled: true }));
+    await page.waitForFunction(() => document.querySelectorAll("[data-topframe-detect]").length === 2, null, { timeout: 10_000 });
+    console.log("Browser pause/resume and image enable/disable refreshed overlays.");
     const popup = await browser.newPage();
     await popup.goto(`chrome-extension://${id}/popup.html`);
     await popup.locator("#status").waitFor();

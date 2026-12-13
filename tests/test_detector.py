@@ -32,11 +32,17 @@ class DetectorTests(unittest.TestCase):
     def test_symlink_folder_and_oversize_inputs_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "file.txt"
-            target.write_bytes(b"x" * 100_000)
+            with target.open("wb") as file:
+                file.truncate(12 * 1024 * 1024 + 1)
             with self.assertRaises(InvalidInput):
                 self.detector.file(str(target))
             link = Path(directory) / "link.txt"
-            link.symlink_to(target)
+            try:
+                link.symlink_to(target)
+            except OSError:
+                if os.name == "nt":
+                    return
+                raise
             with self.assertRaises(OSError):
                 self.detector.file(str(link))
 

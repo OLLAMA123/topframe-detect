@@ -6,12 +6,16 @@ struct ScanResult: Decodable {
     var score: Double?
     var evidence: [String]
     var milliseconds: Int
+    var passages: [Double]?
+    var cached: Bool?
+    var profile: String?
 
     var title: String {
         switch verdict {
         case "declared_ai": return "AI declared"
         case "likely_ai": return "Likely AI-generated"
         case "low_signal": return "Low AI signal"
+        case "mixed": return "Mixed signals"
         default: return "Uncertain"
         }
     }
@@ -20,6 +24,7 @@ struct ScanResult: Decodable {
 struct ScanRequest: Encodable {
     let kind: String
     let data: String
+    var options: [String: String]? = nil
 }
 
 private struct WorkerFailure: Decodable, LocalizedError {

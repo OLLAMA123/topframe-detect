@@ -6,3 +6,5 @@
 - Visual design follows [Top Frame](https://github.com/OLLAMA123/top-frame). This app has an independent SwiftUI implementation.
 
 - [C2PA Conformance Trust List](https://github.com/c2pa-org/conformance-public/blob/c68494b5954bcd19ec528d092377665ae9f62879/trust-list/C2PA-TRUST-LIST.pem), Coalition for Content Provenance and Authenticity, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The certificate bundle is distributed unmodified.
+
+- [pypdf](https://github.com/py-pdf/pypdf) provides local PDF text extraction under BSD-3-Clause. The portable Workbench uses [Tcl/Tk](https://www.tcl-lang.org/) through Python tkinter.

@@ -2,6 +2,18 @@ const watch = document.querySelector("#watch");
 const status = document.querySelector("#status");
 const page = document.querySelector("#page");
 const selection = document.querySelector("#selection");
+const image = document.querySelector("#image");
+const defaults = { paused: false, textEnabled: true, imageEnabled: true, flagsOnly: false, profile: "balanced", imageBudget: 30, reuse: true };
+chrome.storage.local.get(defaults).then(values => {
+  for (const [key, fallback] of Object.entries(defaults)) {
+    const field = document.getElementById(key);
+    if (typeof fallback === "boolean") field.checked = values[key];
+    else field.value = values[key];
+    field.addEventListener("change", () => chrome.storage.local.set({
+      [key]: typeof fallback === "boolean" ? field.checked : typeof fallback === "number" ? Number(field.value) : field.value,
+    }));
+  }
+});
 
 (async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -16,7 +28,7 @@ const selection = document.querySelector("#selection");
   const id = "site-" + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
   const inject = () => chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
   watch.checked = await chrome.permissions.contains({ origins: [origin] });
-  watch.disabled = page.disabled = selection.disabled = false;
+  watch.disabled = page.disabled = selection.disabled = image.disabled = false;
   status.textContent = watch.checked ? "Automatic scans are on." : "Automatic scans are off.";
   watch.addEventListener("change", async () => {
     watch.disabled = true;
@@ -50,9 +62,9 @@ const selection = document.querySelector("#selection");
     } finally { watch.disabled = false; }
   });
 
-  for (const [button, type] of [[page, "scan-page"], [selection, "scan-selection"]]) {
+  for (const [button, type] of [[page, "scan-page"], [selection, "scan-selection"], [image, "scan-visible-image"]]) {
     button.addEventListener("click", async () => {
-      page.disabled = selection.disabled = true;
+      page.disabled = selection.disabled = image.disabled = true;
       status.textContent = "Scanning locally…";
       try {
         await inject();
@@ -61,7 +73,7 @@ const selection = document.querySelector("#selection");
           `${Math.round(result.score * 100)}% AI score · ${result.verdict.replaceAll("_", " ")}`);
       } catch {
         status.textContent = "This tab cannot be scanned.";
-      } finally { page.disabled = selection.disabled = false; }
+      } finally { page.disabled = selection.disabled = image.disabled = false; }
     });
   }
 })().catch(() => { status.textContent = "Browser access unavailable."; });

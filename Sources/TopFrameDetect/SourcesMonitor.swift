@@ -10,7 +10,7 @@ final class FolderMonitor {
     private var stream: FSEventStreamRef?
     private var pending: DispatchWorkItem?
     private var paths = Set<URL>()
-    private let suffixes = Set(["txt", "md", "jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"])
+    private let suffixes = Set(["txt", "md", "jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp", "avif", "gif", "pdf", "docx", "epub", "html", "htm", "srt", "vtt", "log"])
 
     init?(directory: URL, onFile: @escaping (URL) -> Void, onLost: @escaping () -> Void) {
         self.directory = directory.resolvingSymlinksInPath().standardizedFileURL

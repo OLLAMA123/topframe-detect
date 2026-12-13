@@ -10,7 +10,20 @@
   <div class="actions">
     <button id="page" disabled>Scan Page</button>
     <button id="selection" disabled>Scan Selection</button>
+    <button id="image" disabled>Scan Image</button>
   </div>
+  <details>
+    <summary>Scan settings</summary>
+    <div class="settings">
+      <label><span>Pause automatic scans</span><input type="checkbox" id="paused"></label>
+      <label><span>Automatic text</span><input type="checkbox" id="textEnabled"></label>
+      <label><span>Automatic images</span><input type="checkbox" id="imageEnabled"></label>
+      <label><span>Show AI flags only</span><input type="checkbox" id="flagsOnly"></label>
+      <label><span>Reuse recent results</span><input type="checkbox" id="reuse"></label>
+      <label><span>Images per page</span><select id="imageBudget"><option>10</option><option>30</option><option>60</option></select></label>
+      <label><span>Scan profile</span><select id="profile"><option value="balanced">Balanced</option><option value="quick">Quick</option><option value="detailed">Detailed</option><option value="cautious">Cautious</option><option value="provenance">Provenance only</option></select></label>
+    </div>
+  </details>
   <p id="status" role="status">Checking tab…</p>
 </main>
 <script src="popup.js"></script>
