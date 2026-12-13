@@ -93,6 +93,7 @@ Each entry is a user-visible capability or an independently adjustable setting. 
 78. Stream per-item CLI results as NDJSON.
 79. Summarize batch verdict counts from the CLI.
 80. Set a classifier-flag exit code for CLI workflows.
+81. Choose a Cautious profile with higher thresholds and a longer minimum passage.
 
 ## Defect fixes
 

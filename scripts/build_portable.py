@@ -17,8 +17,8 @@ from fetch_models import install
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(*args, **kwargs):
-    subprocess.run(args, cwd=ROOT, check=True, **kwargs)
+def run(*args, timeout=240, **kwargs):
+    subprocess.run(args, cwd=ROOT, check=True, timeout=timeout, **kwargs)
 
 
 def archive_folder(output, app, windows):
@@ -83,9 +83,9 @@ def main():
         env["TOPFRAME_STATE"] = str(build / "smoke-state")
         if args.smoke_ui:
             prefix = [] if windows else ["xvfb-run", "--auto-servernum"]
-            run(*prefix, str(binary), "--ui-smoke", env=env)
+            run(*prefix, str(binary), "--ui-smoke", env=env, timeout=40)
         env["TOPFRAME_WORKER"] = str(binary)
-        run(sys.executable, "tests/package_probe.py", env=env)
+        run(sys.executable, "tests/package_probe.py", env=env, timeout=150)
         architecture = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(platform.machine().lower(), platform.machine())
         artifact = output / f"Top-Frame-Detect-{'Windows' if windows else 'Linux'}-{architecture}.{'zip' if windows else 'tar.gz'}"
         archive_folder(artifact, app, windows)

@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum ScanProfile: String, CaseIterable, Identifiable {
-    case balanced, quick, detailed, provenance
+    case balanced, quick, detailed, cautious, provenance
     var id: String { rawValue }
     var title: String { self == .provenance ? "Provenance only" : rawValue.capitalized }
 }

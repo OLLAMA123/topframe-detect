@@ -14,6 +14,10 @@ TAG_FIELDS = {"a", "article", "br", "div", "h1", "h2", "h3", "h4", "li", "p", "s
 EXCLUDED = {"script", "style", "noscript", "svg", "head", "template"}
 
 
+class DocumentError(ValueError):
+    """A user-actionable document property, without parser internals."""
+
+
 class HTMLText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -99,7 +103,7 @@ def extract(data, suffix):
         try:
             reader = PdfReader(io.BytesIO(data), strict=False)
             if reader.is_encrypted:
-                raise ValueError("Encrypted PDFs require an unlocked copy.")
+                raise DocumentError("Encrypted PDFs require an unlocked copy.")
             parts = []
             length = 0
             for page in reader.pages[:16]:
@@ -112,7 +116,7 @@ def extract(data, suffix):
         except PyPdfError as error:
             raise ValueError("This PDF could not be read.") from error
         if not text.strip():
-            raise ValueError("This PDF has no extractable text. Use a text-layer PDF.")
+            raise DocumentError("This PDF has no extractable text. Use a text-layer PDF.")
         return text[:MAX_EXTRACTED], len(text) > MAX_EXTRACTED or len(reader.pages) > 16
     elif suffix in {".html", ".htm"}:
         text = html_text(data)

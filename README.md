@@ -17,7 +17,7 @@ Keep the extracted files together. The download includes pinned, verified ONNX m
 ## Scan and review
 
 - Paste English prose, choose a set of files, or scan a folder. The Workbench supports batch progress, cancellation, file history, CSV/JSON reports, and advanced settings. On Mac, choose **Open Workbench** from the menu bar or Sources.
-- Choose **Quick** for one text passage and one image view, **Balanced** for adaptive sampling, **Detailed** for more passages and a second image view, or **Provenance only** to inspect image metadata and credentials.
+- Choose **Quick** for one text passage and one image view, **Balanced** for adaptive sampling, **Detailed** for more passages and a second image view, **Cautious** for stricter flagging, or **Provenance only** to inspect image metadata and credentials.
 - Scan JPEG, PNG, WebP, TIFF, BMP, AVIF, and GIF. Scan plain text, Markdown, logs, HTML, SRT/VTT captions, PDF text layers, DOCX, and EPUB. Text extraction has bounded file and content limits. Scanned PDFs need a text layer.
 - Enable clipboard text or watched folders in Sources. The Mac menu bar keeps running when its dashboard closes. Minimize the portable Workbench to keep its watches active.
 - For Chrome, Chromium, Edge, or Brave, use **Sources → Install Connector** in the Workbench. Open the browser extensions manager, enable Developer mode, and load the shown unpacked extension folder. Enable **Watch this site** in the popup. Settings let you cap and pause automatic checks.

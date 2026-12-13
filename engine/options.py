@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass, replace
 from math import isfinite
 from os import cpu_count
 
-PROFILES = ("balanced", "quick", "detailed", "provenance")
+PROFILES = ("balanced", "quick", "detailed", "cautious", "provenance")
 IMAGE_VIEWS = ("adaptive", "single", "double")
 
 
@@ -37,6 +37,7 @@ class Options:
         base = {
             "quick": cls(profile="quick", idle_seconds=4, max_passages=1, image_views="single", text_threshold=.90, image_threshold=.90),
             "detailed": cls(profile="detailed", max_passages=6, image_views="double"),
+            "cautious": cls(profile="cautious", text_threshold=.97, image_threshold=.95, verdict_words=100, image_views="double"),
             "provenance": cls(profile="provenance", idle_seconds=4),
         }.get(profile, cls()) if isinstance(profile, str) else cls()
         values = {}

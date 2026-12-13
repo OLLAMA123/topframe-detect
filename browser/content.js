@@ -1,6 +1,6 @@
 (() => {
   if (globalThis.topFrameDetect) return;
-  const seen = new WeakMap();
+  let seen = new WeakMap();
   const active = new WeakSet();
   let observer, changes, timer, previousText = "", generation = 0;
   let running = false, pageBadge, sheet, inFlight = 0, scanned = 0;
@@ -9,15 +9,17 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     for (const key of Object.keys(defaults)) if (changes[key]) settings[key] = changes[key].newValue ?? defaults[key];
-    if (changes.profile) previousText = "";
-    if (settings.paused || !settings.textEnabled || changes.flagsOnly) {
+    if (changes.profile || changes.paused || changes.textEnabled || changes.imageEnabled || changes.flagsOnly) generation++;
+    if (changes.profile || settings.paused || !settings.textEnabled || changes.flagsOnly) {
       pageBadge?.host.remove();
       pageBadge = undefined;
       previousText = "";
     }
-    if (settings.paused || !settings.imageEnabled || changes.flagsOnly || changes.profile) {
-      for (const [image, label] of labels) { label.remove(); seen.delete(image); }
+    if (changes.paused || changes.imageEnabled || changes.flagsOnly || changes.profile) {
+      for (const label of labels.values()) label.remove();
       labels.clear();
+      queued.clear();
+      seen = new WeakMap();
       scanned = 0;
       if (running && !settings.paused && settings.imageEnabled) {
         activeImages().forEach(image => queued.add(image));
@@ -172,6 +174,7 @@
     try {
       const bytes = await imageBytes(url);
       if (!bytes || !manual && (!running || settings.paused || generation !== token) || !image.isConnected) {
+        if (seen.get(image) === url) seen.delete(image);
         return { error: "Image bytes are unavailable on this page." };
       }
       const answer = await send("image", bytes, manual);

@@ -7,6 +7,7 @@ from queue import Empty, Queue
 from threading import Event, Thread
 import tkinter as tk
 from tkinter import filedialog, font, messagebox, ttk
+from uuid import uuid4
 
 from formats import IMAGE_SUFFIXES, TEXT_SUFFIXES
 from options import IMAGE_VIEWS, PROFILES, Options
@@ -91,7 +92,7 @@ class Workbench:
         if self.prefs["record_activity"]:
             rows = read_json(self.state / "activity.json", [])
             if isinstance(rows, list):
-                self.history = [x for x in rows[:self.prefs["history_limit"]] if isinstance(x, dict)]
+                self.history = [{**x, "id": uuid4().hex} for x in rows[:self.prefs["history_limit"]] if isinstance(x, dict)]
         self.latest = None
         self.worker = WorkerClient()
         self.messages = Queue()
@@ -100,6 +101,7 @@ class Workbench:
         self.watching_paused = False
         self.source_timer = None
         self.files_seen = None
+        self.snapshot_pending = False
         self.clipboard_seen = None
         self.visible_rows = []
         self.draft = ""
@@ -337,10 +339,7 @@ class Workbench:
                 self.status.set("Scan already running. Cancel it to start another.")
             return False
         if retain:
-            kind, data, source, path = items[-1]
-            self.repeat_request = ("text", "", source, None) if kind == "text" else ("file", data, source, path)
-        else:
-            self.repeat_request = None
+            self.repeat_request = items[-1]
         self.busy = True
         self.amount.set(0)
         self.status.set(f"Scanning {len(items)} item{'s' if len(items) != 1 else ''} locally…")
@@ -354,6 +353,7 @@ class Workbench:
                         break
                     response = self.worker.run({"kind": kind, "data": data, "options": opts})
                     row = activity_record(response, source, path if self.prefs["show_names"] else None)
+                    row["id"] = uuid4().hex
                     self.messages.put(("row", row, (index + 1) * 100 / len(items)))
             finally:
                 self.messages.put(("done", self.cancelled.is_set(), None))
@@ -363,6 +363,7 @@ class Workbench:
         return True
 
     def drain(self):
+        changed = False
         try:
             while True:
                 kind, value, progress = self.messages.get_nowait()
@@ -371,15 +372,17 @@ class Workbench:
                     self.amount.set(progress)
                     self.history.insert(0, value)
                     self.history = self.history[:self.prefs["history_limit"]]
-                    self.display_latest()
-                    if self.active == "Activity":
-                        self.refresh_activity()
+                    changed = True
                 else:
                     self.busy = False
                     self.status.set("Batch stopped." if value else "Scan complete.")
                     self.save_activity()
         except Empty:
             pass
+        if changed:
+            self.display_latest()
+            if self.active == "Activity":
+                self.refresh_activity()
         if self.busy:
             self.root.after(75, self.drain)
 
@@ -392,8 +395,6 @@ class Workbench:
         request = getattr(self, "repeat_request", None)
         if not request:
             self.status.set("Select a text or file scan first.")
-        elif request[0] == "text":
-            self.scan_text()
         else:
             self.start([request], retain=True)
 
@@ -426,6 +427,7 @@ class Workbench:
         self.stats.pack(side="right")
         filters = tk.Frame(panel, bg=self.surface)
         filters.pack(fill="x", pady=(0, 8))
+        ttk.Label(filters, text="Search").pack(side="left", padx=(0, 6))
         search = ttk.Entry(filters, textvariable=self.filter_search)
         search.pack(side="left", fill="x", expand=True, padx=(0, 5))
         search.bind("<KeyRelease>", lambda _event: self.refresh_activity())
@@ -467,18 +469,23 @@ class Workbench:
         elif self.sort_by.get() == "Highest score":
             rows.sort(key=lambda row: row.get("score") if row.get("score") is not None else -1, reverse=True)
         self.visible_rows = rows
+        old = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
-        for idx, row in enumerate(rows):
+        for row in rows:
             score = "—" if row.get("score") is None else f'{row["score"]:.0%}'
-            self.tree.insert("", "end", iid=str(idx), values=(VERDICTS.get(row.get("verdict", "error"), "Uncertain"),
+            self.tree.insert("", "end", iid=row["id"], values=(VERDICTS.get(row.get("verdict", "error"), "Uncertain"),
                              score, row.get("source", ""), row.get("name", "—"), row.get("at", "")[11:19] + " UTC"))
         flagged = sum(row.get("verdict") in {"likely_ai", "declared_ai"} for row in rows)
         self.stats.configure(text=f"{len(rows)} shown · {flagged} flagged")
-        self.details.configure(text="Select a result to inspect its evidence." if rows else "No matching activity.")
+        if old and self.tree.exists(old[0]):
+            self.tree.selection_set(old[0])
+            self.show_details()
+        else:
+            self.details.configure(text="Select a result to inspect its evidence." if rows else "No matching activity.")
 
     def selected(self):
         ids = self.tree.selection()
-        return self.visible_rows[int(ids[0])] if ids else None
+        return next((row for row in self.visible_rows if row["id"] == ids[0]), None) if ids else None
 
     def show_details(self):
         row = self.selected()
@@ -582,16 +589,35 @@ class Workbench:
                 if digest != self.clipboard_seen:
                     self.clipboard_seen = digest
                     tasks.append(("text", text, "Clipboard", None))
-        if not self.busy and self.prefs["folders"]:
-            current = snapshot(self.prefs["folders"], self.prefs)
-            prior = self.files_seen
-            self.files_seen = current
-            if prior is not None or self.prefs["watch_existing"]:
-                prior = prior or {}
-                changes = group_files([p for p, fingerprint in current.items() if prior.get(p) != fingerprint])
-                tasks += [("file", str(path), "Watched folder", path) for path in changes[:self.prefs["batch_limit"]]]
         if tasks:
             self.start(tasks)
+        if not self.busy and self.prefs["folders"] and not self.snapshot_pending:
+            folders = tuple(self.prefs["folders"])
+            current_prefs = dict(self.prefs)
+            outcome = Queue()
+            self.snapshot_pending = True
+
+            def read_folders():
+                outcome.put(snapshot(folders, current_prefs))
+
+            def collect():
+                try:
+                    current = outcome.get_nowait()
+                except Empty:
+                    self.root.after(200, collect)
+                    return
+                self.snapshot_pending = False
+                if self.busy or self.watching_paused or current_prefs != self.prefs:
+                    return
+                prior = self.files_seen
+                self.files_seen = current
+                if prior is not None or self.prefs["watch_existing"]:
+                    prior = prior or {}
+                    changed = group_files([path for path, stamp in current.items() if prior.get(path) != stamp])
+                    self.start([("file", str(path), "Watched folder", path) for path in changed[:self.prefs["batch_limit"]]])
+
+            Thread(target=read_folders, daemon=True, name="watch-folders").start()
+            self.root.after(100, collect)
         self.schedule_sources()
 
     def install_browser(self):

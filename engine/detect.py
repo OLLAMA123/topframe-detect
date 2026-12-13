@@ -16,7 +16,7 @@ import sys
 from threading import Thread
 from time import perf_counter
 
-from formats import IMAGE_SUFFIXES, MAX_DOCUMENT, TEXT_SUFFIXES, extract
+from formats import DocumentError, IMAGE_SUFFIXES, MAX_DOCUMENT, TEXT_SUFFIXES, extract
 from normalize import normalize_text
 from options import Options
 
@@ -119,8 +119,18 @@ class Detector:
                 raise InvalidInput("Tokenizer missing. Reinstall Top Frame Detect.")
             self.tokenizer = Tokenizer.from_file(str(tokenizer_file))
             self.tokenizer.enable_truncation(max_length=512, stride=48)
-        first = self.tokenizer.encode(value[:3_500] if opts.profile == "quick" else value)
-        encodings = [first, *first.overflowing]
+        sections = []
+        if opts.profile == "detailed":
+            parts = dict.fromkeys(section.strip() for section in re.split(r"\n\s*\n", value))
+            sections = [section for section in parts if len(WORD.findall(section)) >= 75]
+        samples = sections if len(sections) >= 2 else [value[:3_500] if opts.profile == "quick" else value]
+        if len(samples) > opts.max_passages:
+            samples = [samples[round(i * (len(samples) - 1) / max(1, opts.max_passages - 1))]
+                       for i in range(opts.max_passages)]
+        encodings = []
+        for sample in samples:
+            first = self.tokenizer.encode(sample)
+            encodings.extend([first, *first.overflowing])
         eligible = [encoded for encoded in encodings if len(encoded.ids) >= 45] or encodings[:1]
         sampled = len(eligible) > opts.max_passages or (opts.profile == "quick" and len(value) > 3_500)
         if len(eligible) > opts.max_passages:
@@ -168,18 +178,18 @@ class Detector:
                 width, height = original.size
                 if original.format not in {"JPEG", "PNG", "WEBP", "TIFF", "BMP", "AVIF", "GIF"}:
                     raise InvalidInput("Use JPEG, PNG, WebP, TIFF, BMP, AVIF, or GIF.")
+                evidence, trusted = provenance(original, data, self.directory / "c2pa-trust.pem") if opts.metadata or opts.profile == "provenance" else ([], False)
+                if trusted:
+                    return result("image", "declared_ai", evidence)
+                if opts.profile == "provenance":
+                    return result("image", "uncertain", evidence or ["No embedded generative provenance found."])
                 if width * height > 30_000_000 or max(width, height) > 12_000:
                     raise InvalidInput("Image exceeds the 30-megapixel decode limit.")
                 animated = getattr(original, "is_animated", False)
                 if animated and not opts.allow_animated:
                     raise InvalidInput("Enable first-frame scanning to analyze an animated image.")
                 if min(width, height) < 64 or max(width, height) > min(width, height) * 8:
-                    return result("image", "uncertain", ["Image is too small or too narrow for a reliable pixel scan."])
-                evidence, trusted = provenance(original, data, self.directory / "c2pa-trust.pem") if opts.metadata or opts.profile == "provenance" else ([], False)
-                if trusted:
-                    return result("image", "declared_ai", evidence)
-                if opts.profile == "provenance":
-                    return result("image", "uncertain", evidence or ["No embedded generative provenance found."])
+                    return result("image", "uncertain", evidence + ["Image is too small or too narrow for a reliable pixel scan."])
                 if animated:
                     evidence.append("First animation frame only.")
                 orientation = original.getexif().get(274, 1)
@@ -205,13 +215,7 @@ class Detector:
         short = min(image.size)
 
         def logit(resize_side):
-            source = image
-            if resize_side != short:
-                scale = resize_side / short
-                size = tuple(round(dimension * scale) for dimension in image.size)
-                source = image.resize(size, Image.Resampling.BILINEAR)
-            left, top = ((dimension - 384) // 2 for dimension in source.size)
-            pixels = np.asarray(source.crop((left, top, left + 384, top + 384)), dtype=np.float32)
+            pixels = np.asarray(center_view(image, resize_side), dtype=np.float32)
             pixels /= 255
             pixels -= np.array([.485, .456, .406], dtype=np.float32)
             pixels /= np.array([.229, .224, .225], dtype=np.float32)
@@ -267,6 +271,8 @@ class Detector:
                     text, truncated = extract(data, suffix)
                 except UnicodeError as error:
                     raise InvalidInput("Text file must use UTF-8 or BOM-marked UTF-16.") from error
+                except DocumentError as error:
+                    raise InvalidInput(str(error)) from error
                 except (ValueError, KeyError, BadZipFile, ParseError, RecursionError) as error:
                     raise InvalidInput("Could not extract text from this document.") from error
                 answer = self.text(text)
@@ -283,7 +289,9 @@ class Detector:
             raise InvalidInput("Invalid scan request.")
         kind, data = req.get("kind"), req.get("data")
         self.options = Options.parse(req.get("options"))
-        if kind == "text" and isinstance(data, str) and len(data) <= MAX_TEXT:
+        if kind == "text":
+            if not isinstance(data, str) or len(data) > MAX_TEXT:
+                raise InvalidInput("Text limit is 24,000 characters.")
             response = self.cached("text", data, lambda: self.text(data))
         elif kind == "image" and isinstance(data, str):
             if len(data) > (MAX_IMAGE + 2) // 3 * 4:
@@ -298,6 +306,23 @@ class Detector:
         response["profile"] = self.options.profile
         response["milliseconds"] = round((perf_counter() - started) * 1000)
         return response
+
+
+def center_view(image, resize_side):
+    from PIL import Image
+
+    width, height = image.size
+    short = min(width, height)
+    scale = resize_side / short
+    target_width, target_height = round(width * scale), round(height * scale)
+    left, top = (target_width - 384) // 2, (target_height - 384) // 2
+    if resize_side == short:
+        return image.crop((left, top, left + 384, top + 384))
+    # The central output grid maps to this source rectangle. Let Pillow
+    # sample only that grid instead of allocating and resizing unused edges.
+    dx, dy = width / target_width, height / target_height
+    box = (left * dx, top * dy, (left + 384) * dx, (top + 384) * dy)
+    return image.resize((384, 384), Image.Resampling.BILINEAR, box=box)
 
 
 def image_quality_limit(image):
@@ -382,7 +407,7 @@ def reply(detector, request, browser=False):
 def read_exact(size):
     buffer = bytearray()
     while len(buffer) < size:
-        chunk = os.read(0, min(size - len(buffer), 65536))
+        chunk = sys.stdin.buffer.read1(min(size - len(buffer), 65536))
         if not chunk:
             return None
         buffer.extend(chunk)
@@ -408,10 +433,6 @@ def serve(detector, browser):
             pass
         pending.put(None)
 
-    if os.name == "nt":
-        import msvcrt
-        msvcrt.setmode(0, os.O_BINARY)
-        msvcrt.setmode(1, os.O_BINARY)
     Thread(target=read_frames, daemon=True, name="native-stdio").start()
     while True:
         try:
