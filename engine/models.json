@@ -1,0 +1,22 @@
+{
+  "text.onnx": {
+    "bytes": 151386730,
+    "sha256": "8470f5d01a3afa907627b86ca90d7acc76ca5bacf24aea29786c65c21cca1b0a",
+    "url": "https://huggingface.co/nakas/gpttrace-ettin150-text-v3/resolve/456c60ee2ef6736761d8eacfc9e73b004446f211/onnx/model_quantized.onnx?download=true"
+  },
+  "tokenizer.json": {
+    "bytes": 3583326,
+    "sha256": "ca870c678352403d107496dc78899fa666ed0f56fef63e88ae398fafe5d78c45",
+    "url": "https://huggingface.co/nakas/gpttrace-ettin150-text-v3/resolve/456c60ee2ef6736761d8eacfc9e73b004446f211/tokenizer.json"
+  },
+  "image.onnx": {
+    "bytes": 43772286,
+    "sha256": "8392faaf0191c339ed76cf68861b1f4fac15da67e8669fa222e3181c59b2d748",
+    "url": "https://github.com/Phineas1500/sieve-ai-image-detector/releases/download/v0.14.0/w5810_best_fp16.onnx"
+  },
+  "c2pa-trust.pem": {
+    "bytes": 42338,
+    "sha256": "62673a9e68e30f953eda65b4171e980ee111e1f12385989b1230fdfe787bfae8",
+    "url": "https://raw.githubusercontent.com/c2pa-org/conformance-public/c68494b5954bcd19ec528d092377665ae9f62879/trust-list/C2PA-TRUST-LIST.pem"
+  }
+}

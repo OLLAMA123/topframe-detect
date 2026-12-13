@@ -1,0 +1,5 @@
+onnxruntime==1.23.2
+numpy==2.2.6
+Pillow==12.2.0
+tokenizers==0.22.2
+c2pa-python==0.39.1

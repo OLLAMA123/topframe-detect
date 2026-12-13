@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Top Frame Detect</string>
+  <key>CFBundleDisplayName</key><string>Top Frame Detect</string>
+  <key>CFBundleIdentifier</key><string>io.github.ollama123.topframe-detect</string>
+  <key>CFBundleExecutable</key><string>TopFrameDetect</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Text or image to scan</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.plain-text</string><string>net.daringfireball.markdown</string>
+        <string>public.jpeg</string><string>public.png</string><string>org.webmproject.webp</string>
+        <string>public.tiff</string><string>com.microsoft.bmp</string>
+      </array>
+    </dict>
+  </array>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>

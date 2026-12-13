@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Top Frame Detect",
+  "description": "On-device AI text and image scores for webpages you choose.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "102",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtw/aBwBP3OSGZudert5yFCaXCTRWQpAFXu/zxpz/AVpAkmliQzBXNFSGwagIfPBGg9NmbCmyBXHCJjtoLTSth9tw8Einag/Tkl3wO/DdafDJdstrhfOChME8JPiHO40UTzmTFFLuM64Mco5DKK6V+KTWpiBT7n+UBLrxe9J4YQ8fw7ZoG8qCklL0/nm7pjqXAnlUgItSEjm7kq9BpblL+R0Yuv871gF5ttwDgXPeiaSAp3heRUL/H+oo0l8wFs9bZzMPcSkbyYFgNbwWjajW+bzItnS7RTHQ9Ryk7PfCYSLJy197GhSCbpy/Oi8IubgS4Rpqc15LMuAffwjZa98MvQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Top Frame Detect",
+    "default_popup": "popup.html"
+  }
+}

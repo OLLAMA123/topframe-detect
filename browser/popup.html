@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top Frame Detect</title>
+<link rel="stylesheet" href="popup.css">
+<main>
+  <header><span class="mark" aria-hidden="true">⌖</span><div><h1>Top Frame Detect</h1><p>On-device text &amp; image scans</p></div></header>
+  <label class="switch"><span>Watch this site</span><input id="watch" type="checkbox" disabled></label>
+  <div class="actions">
+    <button id="page" disabled>Scan Page</button>
+    <button id="selection" disabled>Scan Selection</button>
+  </div>
+  <p id="status" role="status">Checking tab…</p>
+</main>
+<script src="popup.js"></script>
+</html>

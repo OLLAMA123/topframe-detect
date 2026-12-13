@@ -1,0 +1,1334 @@
+{
+  "text": {
+    "summary": {
+      "cases": 80,
+      "positive_cases": 45,
+      "negative_cases": 35,
+      "false_positive_flags": 1,
+      "true_positive_flags": 43,
+      "uncertain": 10,
+      "errors": 0,
+      "scored_auc": 0.989,
+      "first_ms": 445,
+      "warm_median_ms": 151,
+      "warm_p95_ms": 626.0,
+      "peak_rss_mib": 567.1
+    },
+    "rows": [
+      {
+        "id": 14013,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9995340089048796,
+        "verdict": "likely_ai",
+        "ms": 445,
+        "error": null
+      },
+      {
+        "id": 18006,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.9960713178934808,
+        "verdict": "likely_ai",
+        "ms": 79,
+        "error": null
+      },
+      {
+        "id": 10001,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9998464296951415,
+        "verdict": "likely_ai",
+        "ms": 283,
+        "error": null
+      },
+      {
+        "id": 18021,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.999559641479656,
+        "verdict": "likely_ai",
+        "ms": 159,
+        "error": null
+      },
+      {
+        "id": 18016,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.9997254495394857,
+        "verdict": "likely_ai",
+        "ms": 163,
+        "error": null
+      },
+      {
+        "id": 10002,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9998413857173881,
+        "verdict": "likely_ai",
+        "ms": 122,
+        "error": null
+      },
+      {
+        "id": 10003,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9999602943711796,
+        "verdict": "likely_ai",
+        "ms": 195,
+        "error": null
+      },
+      {
+        "id": 2021,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9983685862578048,
+        "verdict": "likely_ai",
+        "ms": 45,
+        "error": null
+      },
+      {
+        "id": 14022,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9958643197502759,
+        "verdict": "likely_ai",
+        "ms": 60,
+        "error": null
+      },
+      {
+        "id": 10017,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9994767739478925,
+        "verdict": "likely_ai",
+        "ms": 172,
+        "error": null
+      },
+      {
+        "id": 2015,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9999906806144584,
+        "verdict": "likely_ai",
+        "ms": 151,
+        "error": null
+      },
+      {
+        "id": 18009,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.9996794086772076,
+        "verdict": "likely_ai",
+        "ms": 554,
+        "error": null
+      },
+      {
+        "id": 18018,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.9996617647845516,
+        "verdict": "likely_ai",
+        "ms": 626,
+        "error": null
+      },
+      {
+        "id": 2019,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9999965002505088,
+        "verdict": "likely_ai",
+        "ms": 251,
+        "error": null
+      },
+      {
+        "id": 18019,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.9993453620386518,
+        "verdict": "likely_ai",
+        "ms": 214,
+        "error": null
+      },
+      {
+        "id": 10016,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9998946949200509,
+        "verdict": "likely_ai",
+        "ms": 261,
+        "error": null
+      },
+      {
+        "id": 14002,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9997433554719879,
+        "verdict": "likely_ai",
+        "ms": 337,
+        "error": null
+      },
+      {
+        "id": 4022,
+        "source": "eli5_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9998309853514641,
+        "verdict": "likely_ai",
+        "ms": 65,
+        "error": null
+      },
+      {
+        "id": 7011,
+        "source": "tldr_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9998270897970778,
+        "verdict": "likely_ai",
+        "ms": 74,
+        "error": null
+      },
+      {
+        "id": 14008,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9999711911104655,
+        "verdict": "likely_ai",
+        "ms": 141,
+        "error": null
+      },
+      {
+        "id": 10018,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9999611193854623,
+        "verdict": "likely_ai",
+        "ms": 244,
+        "error": null
+      },
+      {
+        "id": 18005,
+        "source": "roct_machine_continuation_13B",
+        "ai": true,
+        "score": 0.9998301380273658,
+        "verdict": "likely_ai",
+        "ms": 495,
+        "error": null
+      },
+      {
+        "id": 10022,
+        "source": "xsum_machine_specified_text-davinci-003",
+        "ai": true,
+        "score": 0.9970458285195766,
+        "verdict": "likely_ai",
+        "ms": 193,
+        "error": null
+      },
+      {
+        "id": 4016,
+        "source": "eli5_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9956804502135441,
+        "verdict": "likely_ai",
+        "ms": 55,
+        "error": null
+      },
+      {
+        "id": 7019,
+        "source": "tldr_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9999989770257109,
+        "verdict": "likely_ai",
+        "ms": 284,
+        "error": null
+      },
+      {
+        "id": 24008,
+        "source": "yelp_machine_continuation_flan_t5_large",
+        "ai": true,
+        "score": 0.997109068145256,
+        "verdict": "likely_ai",
+        "ms": 63,
+        "error": null
+      },
+      {
+        "id": 24012,
+        "source": "yelp_machine_continuation_flan_t5_large",
+        "ai": true,
+        "score": 0.5029608298455738,
+        "verdict": "uncertain",
+        "ms": 154,
+        "error": null
+      },
+      {
+        "id": 14012,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9997787389412591,
+        "verdict": "likely_ai",
+        "ms": 76,
+        "error": null
+      },
+      {
+        "id": 2022,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9969546690915743,
+        "verdict": "likely_ai",
+        "ms": 107,
+        "error": null
+      },
+      {
+        "id": 14003,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9999669594955788,
+        "verdict": "likely_ai",
+        "ms": 135,
+        "error": null
+      },
+      {
+        "id": 24013,
+        "source": "yelp_machine_continuation_flan_t5_large",
+        "ai": true,
+        "score": 0.8724460538147304,
+        "verdict": "likely_ai",
+        "ms": 294,
+        "error": null
+      },
+      {
+        "id": 7018,
+        "source": "tldr_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9998871650761598,
+        "verdict": "likely_ai",
+        "ms": 85,
+        "error": null
+      },
+      {
+        "id": 14005,
+        "source": "wp_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9999880330190423,
+        "verdict": "likely_ai",
+        "ms": 122,
+        "error": null
+      },
+      {
+        "id": 2009,
+        "source": "cmv_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9863398884378427,
+        "verdict": "likely_ai",
+        "ms": 226,
+        "error": null
+      },
+      {
+        "id": 2018,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9990849775139935,
+        "verdict": "likely_ai",
+        "ms": 117,
+        "error": null
+      },
+      {
+        "id": 4021,
+        "source": "eli5_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.999769688358,
+        "verdict": "likely_ai",
+        "ms": 58,
+        "error": null
+      },
+      {
+        "id": 7023,
+        "source": "tldr_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9940254158335534,
+        "verdict": "likely_ai",
+        "ms": 62,
+        "error": null
+      },
+      {
+        "id": 2016,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9999512609753484,
+        "verdict": "likely_ai",
+        "ms": 88,
+        "error": null
+      },
+      {
+        "id": 2003,
+        "source": "cmv_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9948043212254586,
+        "verdict": "likely_ai",
+        "ms": 64,
+        "error": null
+      },
+      {
+        "id": 4020,
+        "source": "eli5_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9924316819886055,
+        "verdict": "likely_ai",
+        "ms": 66,
+        "error": null
+      },
+      {
+        "id": 4014,
+        "source": "eli5_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9531231808688057,
+        "verdict": "likely_ai",
+        "ms": 73,
+        "error": null
+      },
+      {
+        "id": 2023,
+        "source": "cmv_machine_continuation_text-davinci-003",
+        "ai": true,
+        "score": 0.9996779499756224,
+        "verdict": "likely_ai",
+        "ms": 154,
+        "error": null
+      },
+      {
+        "id": 7016,
+        "source": "tldr_machine_continuation_flan_t5_xxl",
+        "ai": true,
+        "score": 0.9994628731366153,
+        "verdict": "likely_ai",
+        "ms": 69,
+        "error": null
+      },
+      {
+        "id": 14000,
+        "source": "wp_machine_continuation_13B",
+        "ai": true,
+        "score": 0.999367748736229,
+        "verdict": "likely_ai",
+        "ms": 565,
+        "error": null
+      },
+      {
+        "id": 24010,
+        "source": "yelp_machine_continuation_flan_t5_large",
+        "ai": true,
+        "score": 0.005284315735966624,
+        "verdict": "low_signal",
+        "ms": 90,
+        "error": null
+      },
+      {
+        "id": 42017,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.00005991448941892178,
+        "verdict": "low_signal",
+        "ms": 90,
+        "error": null
+      },
+      {
+        "id": 36002,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.0018910626847590142,
+        "verdict": "low_signal",
+        "ms": 75,
+        "error": null
+      },
+      {
+        "id": 54004,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.0005428370255243421,
+        "verdict": "low_signal",
+        "ms": 87,
+        "error": null
+      },
+      {
+        "id": 42003,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.04704242761885342,
+        "verdict": "low_signal",
+        "ms": 798,
+        "error": null
+      },
+      {
+        "id": 54001,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.00003084173270952773,
+        "verdict": "low_signal",
+        "ms": 69,
+        "error": null
+      },
+      {
+        "id": 5,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.0010023667781720615,
+        "verdict": "low_signal",
+        "ms": 64,
+        "error": null
+      },
+      {
+        "id": 22,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.000006206186035610228,
+        "verdict": "low_signal",
+        "ms": 256,
+        "error": null
+      },
+      {
+        "id": 60007,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.25278546437269045,
+        "verdict": "uncertain",
+        "ms": 412,
+        "error": null
+      },
+      {
+        "id": 60010,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.44369990663536363,
+        "verdict": "uncertain",
+        "ms": 437,
+        "error": null
+      },
+      {
+        "id": 42005,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.002349087463160106,
+        "verdict": "low_signal",
+        "ms": 757,
+        "error": null
+      },
+      {
+        "id": 10,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.00014240388013233036,
+        "verdict": "low_signal",
+        "ms": 136,
+        "error": null
+      },
+      {
+        "id": 60008,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.5142608756391853,
+        "verdict": "uncertain",
+        "ms": 410,
+        "error": null
+      },
+      {
+        "id": 9,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.000018370605382412933,
+        "verdict": "low_signal",
+        "ms": 329,
+        "error": null
+      },
+      {
+        "id": 36018,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.0010332021046997187,
+        "verdict": "low_signal",
+        "ms": 54,
+        "error": null
+      },
+      {
+        "id": 60009,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.500362774054615,
+        "verdict": "uncertain",
+        "ms": 369,
+        "error": null
+      },
+      {
+        "id": 42014,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.00004380227900247144,
+        "verdict": "low_signal",
+        "ms": 242,
+        "error": null
+      },
+      {
+        "id": 12,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.00003127257140381864,
+        "verdict": "low_signal",
+        "ms": 325,
+        "error": null
+      },
+      {
+        "id": 42006,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.0011024107249205655,
+        "verdict": "low_signal",
+        "ms": 768,
+        "error": null
+      },
+      {
+        "id": 30001,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.2990355175086927,
+        "verdict": "uncertain",
+        "ms": 387,
+        "error": null
+      },
+      {
+        "id": 54000,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.025919070273687367,
+        "verdict": "low_signal",
+        "ms": 58,
+        "error": null
+      },
+      {
+        "id": 54003,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.0005190148809985266,
+        "verdict": "uncertain",
+        "ms": 84,
+        "error": null
+      },
+      {
+        "id": 60002,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.6368430911726264,
+        "verdict": "uncertain",
+        "ms": 292,
+        "error": null
+      },
+      {
+        "id": 54012,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.0000711680780189427,
+        "verdict": "low_signal",
+        "ms": 119,
+        "error": null
+      },
+      {
+        "id": 60013,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.5014209156527845,
+        "verdict": "uncertain",
+        "ms": 385,
+        "error": null
+      },
+      {
+        "id": 60015,
+        "source": "cnn_human",
+        "ai": false,
+        "score": 0.0007003729608974212,
+        "verdict": "low_signal",
+        "ms": 321,
+        "error": null
+      },
+      {
+        "id": 54014,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.000012933087245048472,
+        "verdict": "low_signal",
+        "ms": 88,
+        "error": null
+      },
+      {
+        "id": 42019,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.0002046846429756175,
+        "verdict": "low_signal",
+        "ms": 407,
+        "error": null
+      },
+      {
+        "id": 36017,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.9534602155241124,
+        "verdict": "likely_ai",
+        "ms": 67,
+        "error": null
+      },
+      {
+        "id": 18,
+        "source": "cmv_human",
+        "ai": false,
+        "score": 0.00017223588767680627,
+        "verdict": "low_signal",
+        "ms": 532,
+        "error": null
+      },
+      {
+        "id": 36012,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.020834157659057273,
+        "verdict": "low_signal",
+        "ms": 86,
+        "error": null
+      },
+      {
+        "id": 54022,
+        "source": "squad_human",
+        "ai": false,
+        "score": 0.0006287190009743825,
+        "verdict": "low_signal",
+        "ms": 93,
+        "error": null
+      },
+      {
+        "id": 36016,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.00873659632427966,
+        "verdict": "low_signal",
+        "ms": 153,
+        "error": null
+      },
+      {
+        "id": 42001,
+        "source": "wp_human",
+        "ai": false,
+        "score": 0.000017301059845449572,
+        "verdict": "low_signal",
+        "ms": 281,
+        "error": null
+      },
+      {
+        "id": 36001,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.3497601268245729,
+        "verdict": "uncertain",
+        "ms": 60,
+        "error": null
+      },
+      {
+        "id": 36006,
+        "source": "tldr_human",
+        "ai": false,
+        "score": 0.004802926131439162,
+        "verdict": "low_signal",
+        "ms": 56,
+        "error": null
+      }
+    ]
+  },
+  "image": {
+    "summary": {
+      "cases": 64,
+      "positive_cases": 32,
+      "negative_cases": 32,
+      "false_positive_flags": 0,
+      "true_positive_flags": 30,
+      "uncertain": 8,
+      "errors": 0,
+      "scored_auc": 0.999,
+      "first_ms": 385,
+      "warm_median_ms": 260,
+      "warm_p95_ms": 621.0,
+      "peak_rss_mib": 510.1
+    },
+    "rows": [
+      {
+        "id": 1015,
+        "source": "ernie-image-turbo",
+        "ai": true,
+        "score": 0.999989431627372,
+        "verdict": "likely_ai",
+        "ms": 385,
+        "error": null
+      },
+      {
+        "id": 5003,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9970446785749818,
+        "verdict": "likely_ai",
+        "ms": 217,
+        "error": null
+      },
+      {
+        "id": 5011,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9998761997838332,
+        "verdict": "likely_ai",
+        "ms": 209,
+        "error": null
+      },
+      {
+        "id": 1005,
+        "source": "illustrious",
+        "ai": true,
+        "score": 0.9999898689965362,
+        "verdict": "likely_ai",
+        "ms": 284,
+        "error": null
+      },
+      {
+        "id": 14009,
+        "source": "gpt-image-2",
+        "ai": true,
+        "score": 0.9999805789514546,
+        "verdict": "likely_ai",
+        "ms": 282,
+        "error": null
+      },
+      {
+        "id": 2004,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.9998318708738818,
+        "verdict": "likely_ai",
+        "ms": 224,
+        "error": null
+      },
+      {
+        "id": 5014,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.999722924373459,
+        "verdict": "likely_ai",
+        "ms": 217,
+        "error": null
+      },
+      {
+        "id": 1009,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9999329986854871,
+        "verdict": "likely_ai",
+        "ms": 206,
+        "error": null
+      },
+      {
+        "id": 7007,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9999767882565002,
+        "verdict": "likely_ai",
+        "ms": 273,
+        "error": null
+      },
+      {
+        "id": 3502,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.9999656942734185,
+        "verdict": "likely_ai",
+        "ms": 259,
+        "error": null
+      },
+      {
+        "id": 10011,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9992634221176873,
+        "verdict": "likely_ai",
+        "ms": 303,
+        "error": null
+      },
+      {
+        "id": 5012,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.9989448423894796,
+        "verdict": "likely_ai",
+        "ms": 265,
+        "error": null
+      },
+      {
+        "id": 20009,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9193450553257467,
+        "verdict": "likely_ai",
+        "ms": 270,
+        "error": null
+      },
+      {
+        "id": 2005,
+        "source": "ernie-image-turbo",
+        "ai": true,
+        "score": 0.9996971242656595,
+        "verdict": "likely_ai",
+        "ms": 294,
+        "error": null
+      },
+      {
+        "id": 3512,
+        "source": "illustrious",
+        "ai": true,
+        "score": 0.9999925351307796,
+        "verdict": "likely_ai",
+        "ms": 251,
+        "error": null
+      },
+      {
+        "id": 14010,
+        "source": "seedream-v5.0",
+        "ai": true,
+        "score": 0.9999278808013191,
+        "verdict": "likely_ai",
+        "ms": 226,
+        "error": null
+      },
+      {
+        "id": 5013,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9997393649645465,
+        "verdict": "likely_ai",
+        "ms": 206,
+        "error": null
+      },
+      {
+        "id": 3515,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9780987357329686,
+        "verdict": "likely_ai",
+        "ms": 206,
+        "error": null
+      },
+      {
+        "id": 3510,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.546485707277674,
+        "verdict": "uncertain",
+        "ms": 469,
+        "error": null
+      },
+      {
+        "id": 1011,
+        "source": "ernie-image-turbo",
+        "ai": true,
+        "score": 0.9997807909541121,
+        "verdict": "likely_ai",
+        "ms": 232,
+        "error": null
+      },
+      {
+        "id": 14001,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.9948551183238141,
+        "verdict": "likely_ai",
+        "ms": 236,
+        "error": null
+      },
+      {
+        "id": 10012,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.9444181776410076,
+        "verdict": "likely_ai",
+        "ms": 308,
+        "error": null
+      },
+      {
+        "id": 20011,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.871907885368056,
+        "verdict": "likely_ai",
+        "ms": 260,
+        "error": null
+      },
+      {
+        "id": 7013,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.999720385799371,
+        "verdict": "likely_ai",
+        "ms": 420,
+        "error": null
+      },
+      {
+        "id": 7001,
+        "source": "illustrious",
+        "ai": true,
+        "score": 0.9999953389419618,
+        "verdict": "likely_ai",
+        "ms": 292,
+        "error": null
+      },
+      {
+        "id": 14014,
+        "source": "ernie-image-turbo",
+        "ai": true,
+        "score": 0.9999473399523556,
+        "verdict": "likely_ai",
+        "ms": 371,
+        "error": null
+      },
+      {
+        "id": 2002,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9999735117109543,
+        "verdict": "likely_ai",
+        "ms": 275,
+        "error": null
+      },
+      {
+        "id": 10004,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9975053346036682,
+        "verdict": "likely_ai",
+        "ms": 233,
+        "error": null
+      },
+      {
+        "id": 2006,
+        "source": "z-image-turbo",
+        "ai": true,
+        "score": 0.5421587780488065,
+        "verdict": "uncertain",
+        "ms": 589,
+        "error": null
+      },
+      {
+        "id": 5009,
+        "source": "illustrious",
+        "ai": true,
+        "score": 0.9999984117116749,
+        "verdict": "likely_ai",
+        "ms": 237,
+        "error": null
+      },
+      {
+        "id": 5002,
+        "source": "gpt-image-1.5",
+        "ai": true,
+        "score": 0.9967311455435977,
+        "verdict": "likely_ai",
+        "ms": 264,
+        "error": null
+      },
+      {
+        "id": 14011,
+        "source": "illustrious",
+        "ai": true,
+        "score": 0.9998264213063776,
+        "verdict": "likely_ai",
+        "ms": 270,
+        "error": null
+      },
+      {
+        "id": 1013,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.004740536924883749,
+        "verdict": "low_signal",
+        "ms": 312,
+        "error": null
+      },
+      {
+        "id": 7011,
+        "source": "docci",
+        "ai": false,
+        "score": 0.02708985411233186,
+        "verdict": "low_signal",
+        "ms": 373,
+        "error": null
+      },
+      {
+        "id": 5004,
+        "source": "docci",
+        "ai": false,
+        "score": 0.0018398859758803792,
+        "verdict": "low_signal",
+        "ms": 629,
+        "error": null
+      },
+      {
+        "id": 20007,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.011637146664199884,
+        "verdict": "low_signal",
+        "ms": 939,
+        "error": null
+      },
+      {
+        "id": 7004,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.012653860446304817,
+        "verdict": "low_signal",
+        "ms": 310,
+        "error": null
+      },
+      {
+        "id": 1006,
+        "source": "docci",
+        "ai": false,
+        "score": 0.00353065051842137,
+        "verdict": "low_signal",
+        "ms": 359,
+        "error": null
+      },
+      {
+        "id": 15,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.005875479982240143,
+        "verdict": "low_signal",
+        "ms": 248,
+        "error": null
+      },
+      {
+        "id": 7000,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.43372538572619534,
+        "verdict": "uncertain",
+        "ms": 894,
+        "error": null
+      },
+      {
+        "id": 2,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.0062059764813609565,
+        "verdict": "low_signal",
+        "ms": 543,
+        "error": null
+      },
+      {
+        "id": 1012,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.011280346048177582,
+        "verdict": "low_signal",
+        "ms": 279,
+        "error": null
+      },
+      {
+        "id": 1,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.11601315003892043,
+        "verdict": "low_signal",
+        "ms": 268,
+        "error": null
+      },
+      {
+        "id": 7014,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.1190020281811961,
+        "verdict": "low_signal",
+        "ms": 221,
+        "error": null
+      },
+      {
+        "id": 1014,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.03367028058184638,
+        "verdict": "low_signal",
+        "ms": 218,
+        "error": null
+      },
+      {
+        "id": 1004,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.013307933269785502,
+        "verdict": "uncertain",
+        "ms": 199,
+        "error": null
+      },
+      {
+        "id": 5001,
+        "source": "docci",
+        "ai": false,
+        "score": 0.026165141100559113,
+        "verdict": "low_signal",
+        "ms": 214,
+        "error": null
+      },
+      {
+        "id": 3505,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.0009229802693877805,
+        "verdict": "low_signal",
+        "ms": 206,
+        "error": null
+      },
+      {
+        "id": 20004,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.5422042360177021,
+        "verdict": "uncertain",
+        "ms": 423,
+        "error": null
+      },
+      {
+        "id": 14004,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.00004612427970221314,
+        "verdict": "low_signal",
+        "ms": 217,
+        "error": null
+      },
+      {
+        "id": 1007,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.001918289022471857,
+        "verdict": "low_signal",
+        "ms": 221,
+        "error": null
+      },
+      {
+        "id": 2013,
+        "source": "docci",
+        "ai": false,
+        "score": 0.00023577747762685634,
+        "verdict": "low_signal",
+        "ms": 234,
+        "error": null
+      },
+      {
+        "id": 1003,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.030415119736583764,
+        "verdict": "low_signal",
+        "ms": 213,
+        "error": null
+      },
+      {
+        "id": 10008,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.003114005314583787,
+        "verdict": "low_signal",
+        "ms": 208,
+        "error": null
+      },
+      {
+        "id": 2000,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.4837623204814071,
+        "verdict": "uncertain",
+        "ms": 411,
+        "error": null
+      },
+      {
+        "id": 2012,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.011104119526125677,
+        "verdict": "low_signal",
+        "ms": 201,
+        "error": null
+      },
+      {
+        "id": 7006,
+        "source": "docci",
+        "ai": false,
+        "score": 0.0632620189306209,
+        "verdict": "uncertain",
+        "ms": 230,
+        "error": null
+      },
+      {
+        "id": 7005,
+        "source": "docci",
+        "ai": false,
+        "score": 0.1891566366263253,
+        "verdict": "low_signal",
+        "ms": 246,
+        "error": null
+      },
+      {
+        "id": 14007,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.00014447353865120298,
+        "verdict": "low_signal",
+        "ms": 272,
+        "error": null
+      },
+      {
+        "id": 2007,
+        "source": "docci",
+        "ai": false,
+        "score": 0.36198940081123887,
+        "verdict": "uncertain",
+        "ms": 585,
+        "error": null
+      },
+      {
+        "id": 5005,
+        "source": "docci",
+        "ai": false,
+        "score": 0.18345378668377801,
+        "verdict": "low_signal",
+        "ms": 535,
+        "error": null
+      },
+      {
+        "id": 2003,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.009213484391622078,
+        "verdict": "low_signal",
+        "ms": 226,
+        "error": null
+      },
+      {
+        "id": 14013,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.1804683383812663,
+        "verdict": "low_signal",
+        "ms": 229,
+        "error": null
+      },
+      {
+        "id": 20010,
+        "source": "imagenet",
+        "ai": false,
+        "score": 0.006088527774853508,
+        "verdict": "low_signal",
+        "ms": 222,
+        "error": null
+      }
+    ]
+  }
+}
