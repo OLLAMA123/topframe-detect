@@ -414,9 +414,37 @@ def read_exact(size):
     return buffer
 
 
+def serve_windows(detector, browser):
+    from windows_pipe import WindowsPipe
+
+    pipes = WindowsPipe()
+    while header := pipes.read(4, detector.options.idle_seconds):
+        size = struct.unpack("<I", header)[0]
+        if not 0 < size <= MAX_MESSAGE:
+            return
+        payload = pipes.read(size, 12)
+        if payload is None:
+            return
+        try:
+            pipes.write(frame_reply(detector, payload, browser))
+        except OSError:
+            return
+
+
+def frame_reply(detector, payload, browser):
+    try:
+        request = json.loads(payload)
+    except (UnicodeError, ValueError, RecursionError):
+        request = None
+    output = json.dumps(reply(detector, request, browser), ensure_ascii=False).encode()
+    return struct.pack("<I", len(output)) + output
+
+
 def serve(detector, browser):
-    # select() cannot wait on stdio pipes on Windows. One blocking reader
-    # provides the same quiet idle behavior and bounded queue on all platforms.
+    if os.name == "nt":
+        serve_windows(detector, browser)
+        return
+    # Keep one bounded frame ready while inference runs.
     pending = Queue(maxsize=1)
 
     def read_frames():
@@ -442,12 +470,7 @@ def serve(detector, browser):
         if payload is None:
             return
         try:
-            request = json.loads(payload)
-        except (UnicodeError, ValueError, RecursionError):
-            request = None
-        output = json.dumps(reply(detector, request, browser), ensure_ascii=False).encode()
-        try:
-            sys.stdout.buffer.write(struct.pack("<I", len(output)) + output)
+            sys.stdout.buffer.write(frame_reply(detector, payload, browser))
             sys.stdout.buffer.flush()
         except BrokenPipeError:
             return

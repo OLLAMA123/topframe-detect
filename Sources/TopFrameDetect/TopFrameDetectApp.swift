@@ -342,7 +342,9 @@ struct Dashboard: View {
                             .background(.primary.opacity(0.06), in: Capsule())
                     }
                 }
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Individual AI passage scores")
+                .accessibilityValue(passages.map { $0.formatted(.percent.precision(.fractionLength(0))) }.joined(separator: ", "))
             }
             ForEach(Array(result.evidence.enumerated()), id: \.offset) { _, item in
                 Text(item).font(.system(size: 11)).foregroundStyle(.secondary)

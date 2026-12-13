@@ -9,6 +9,9 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
+from PIL import Image, PngImagePlugin
+from pypdf import PdfWriter
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "engine"))
 from detect import Detector, reply
@@ -92,6 +95,30 @@ class WorkbenchTests(unittest.TestCase):
                                   text=True, capture_output=True, check=True)
             self.assertEqual(json.loads(proc.stdout)["verdict"], "uncertain")
             self.assertEqual(json.loads(proc.stderr), {"uncertain": 1})
+
+    def test_provenance_only_reads_metadata_even_on_small_image(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filename = Path(directory) / "tiny.png"
+            info = PngImagePlugin.PngInfo()
+            info.add_text("parameters", "test provenance marker")
+            Image.new("RGB", (24, 24), "red").save(filename, pnginfo=info)
+            result = reply(Detector(Path(directory)), {"kind": "file", "data": str(filename),
+                           "options": {"profile": "provenance"}})
+            self.assertIn("Unsigned generator metadata in PNG.", result["evidence"])
+            self.assertIsNone(result["score"])
+
+    def test_document_validation_has_actionable_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "locked.pdf"
+            pdf = PdfWriter()
+            pdf.add_blank_page(width=100, height=100)
+            pdf.encrypt("password")
+            pdf.write(path)
+            scan = Detector(Path(directory))
+            res = reply(scan, {"kind": "file", "data": str(path)})
+            self.assertIn("unlocked copy", res["error"])
+            too_long = reply(scan, {"kind": "text", "data": "x" * 24_001})
+            self.assertIn("24,000", too_long["error"])
 
     def test_provenance_only_skips_text_model(self):
         detector = Detector(Path("."))

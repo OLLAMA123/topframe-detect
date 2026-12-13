@@ -103,7 +103,10 @@ Each entry is a user-visible capability or an independently adjustable setting. 
 - Desktop folder and file guards reject nonregular inputs and symbolic links before parsing.
 - Reports neutralize spreadsheet formulas in user-controlled names.
 - Activity reveals saved names only after opt-in. Disabling it removes names from retained activity.
-- Oversize documents, encrypted PDFs, and unavailable image bytes get actionable results.
+- Oversize text, encrypted PDFs, and unavailable image bytes get actionable results.
+- Provenance-only mode checks small image metadata before pixel-quality checks.
+- Watched-directory discovery runs off the Workbench UI thread.
+- Activity selection survives refreshes and background scans preserve the previous manual rescan target.
 
 ## Performance work
 

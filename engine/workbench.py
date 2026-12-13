@@ -155,6 +155,7 @@ class Workbench:
         self.root.configure(bg=self.bg)
         self.root.attributes("-topmost", self.prefs["always_on_top"])
         size = self.prefs["font_size"]
+        self.root.minsize(740 + max(0, size - 11) * 26, 510)
         for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont"):
             font.nametofont(name).configure(size=size)
         style = ttk.Style(self.root)
