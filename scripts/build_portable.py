@@ -91,7 +91,7 @@ def main():
         archive_folder(artifact, app, windows)
         with artifact.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
-        (output / f"{artifact.name}.sha256").write_text(f"{digest}  {artifact.name}\n", encoding="ascii")
+        (output / f"{artifact.name}.sha256").write_bytes(f"{digest}  {artifact.name}\n".encode("ascii"))
         print(artifact)
 
 
