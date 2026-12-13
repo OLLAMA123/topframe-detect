@@ -1,19 +1,24 @@
 """Local text and image inference shared by the menu bar, CLI and Chrome."""
 import base64
 import binascii
+from collections import OrderedDict
+from hashlib import blake2b
 import io
 import json
 import math
 import os
 from pathlib import Path
 import re
-import select
+from queue import Empty, Queue
 import stat
 import struct
 import sys
+from threading import Thread
 from time import perf_counter
 
+from formats import IMAGE_SUFFIXES, MAX_DOCUMENT, TEXT_SUFFIXES, extract
 from normalize import normalize_text
+from options import Options
 
 MAX_TEXT = 24_000
 MAX_IMAGE = 12 * 1024 * 1024
@@ -21,8 +26,6 @@ MAX_MESSAGE = 17 * 1024 * 1024
 IDLE_SECONDS = 8
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "2")
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp"}
-TEXT_SUFFIXES = {".txt", ".md"}
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
 ENGLISH = set("a an and are as at be been but by can did do does for from had has have he her how i if in is it its my of on or our she so than that the their them there they this to was we were what when which who will with would you your".split())
 
@@ -37,8 +40,8 @@ def score_from_logit(logit):
     return 1 / (1 + math.exp(-max(-30, min(30, logit))))
 
 
-def result(kind, verdict, evidence, score=None):
-    return {"kind": kind, "verdict": verdict, "score": score, "evidence": evidence}
+def result(kind, verdict, evidence, score=None, **details):
+    return {"kind": kind, "verdict": verdict, "score": score, "evidence": evidence, **details}
 
 
 class Detector:
@@ -47,9 +50,28 @@ class Detector:
         self.active_kind = None
         self.session = None
         self.tokenizer = None
+        self.options = Options()
+        self.cache = OrderedDict()
+        self.model_threads = None
+
+    def cached(self, category, data, scan):
+        limit = self.options.cache_entries
+        if not limit:
+            self.cache.clear()
+            return scan()
+        content = data.encode("utf-8") if isinstance(data, str) else data
+        key = (category, blake2b(content, digest_size=16).digest(), self.options)
+        if key in self.cache:
+            self.cache.move_to_end(key)
+            return {**self.cache[key], "cached": True}
+        answer = scan()
+        self.cache[key] = answer
+        while len(self.cache) > limit:
+            self.cache.popitem(last=False)
+        return answer.copy()
 
     def model(self, kind):
-        if self.active_kind == kind and self.session is not None:
+        if self.active_kind == kind and self.session is not None and self.model_threads == self.options.threads:
             return self.session
         self.session = self.tokenizer = self.active_kind = None
 
@@ -59,7 +81,7 @@ class Detector:
         if not path.is_file():
             raise InvalidInput("Model missing. Reinstall Top Frame Detect or run scripts/fetch_models.py.")
         options = ort.SessionOptions()
-        options.intra_op_num_threads = min(2, os.cpu_count() or 1)
+        options.intra_op_num_threads = self.options.threads
         options.inter_op_num_threads = 1
         options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         options.add_session_config_entry("session.intra_op.allow_spinning", "0")
@@ -67,17 +89,25 @@ class Detector:
         options.enable_mem_pattern = False
         self.session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
         self.active_kind = kind
+        self.model_threads = self.options.threads
         return self.session
 
     def text(self, value):
         if not isinstance(value, str) or len(value) > MAX_TEXT:
             raise InvalidInput("Text limit is 24,000 characters.")
+        opts = self.options
+        if opts.profile == "provenance":
+            return result("text", "uncertain", ["Provenance-only mode applies to images."])
         value = normalize_text(value)
+        if opts.strip_urls:
+            value = re.sub(r"https?://[^\s]+", " ", value)
+        if opts.strip_repeated_lines:
+            value = "\n".join(dict.fromkeys(value.splitlines()))
         words = WORD.findall(value)
-        if len(words) < 35:
-            return result("text", "uncertain", ["At least 35 words needed. Longer samples give better results."])
-        if sum(word.lower() in ENGLISH for word in words) < max(4, len(words) // 12):
-            return result("text", "uncertain", ["Text appears outside the model’s English prose coverage."])
+        if len(words) < opts.min_words:
+            return result("text", "uncertain", [f"At least {opts.min_words} words needed."], word_count=len(words))
+        if opts.english_only and sum(word.lower() in ENGLISH for word in words) < max(4, len(words) // 12):
+            return result("text", "uncertain", ["Text appears outside the model’s English prose coverage."], word_count=len(words))
 
         import numpy as np
         from tokenizers import Tokenizer
@@ -89,54 +119,71 @@ class Detector:
                 raise InvalidInput("Tokenizer missing. Reinstall Top Frame Detect.")
             self.tokenizer = Tokenizer.from_file(str(tokenizer_file))
             self.tokenizer.enable_truncation(max_length=512, stride=48)
-        first = self.tokenizer.encode(value)
+        first = self.tokenizer.encode(value[:3_500] if opts.profile == "quick" else value)
         encodings = [first, *first.overflowing]
-        sampled = len(encodings) > 3
-        if sampled:
-            encodings = [encodings[0], encodings[len(encodings) // 2], encodings[-1]]
+        eligible = [encoded for encoded in encodings if len(encoded.ids) >= 45] or encodings[:1]
+        sampled = len(eligible) > opts.max_passages or (opts.profile == "quick" and len(value) > 3_500)
+        if len(eligible) > opts.max_passages:
+            if opts.max_passages == 1:
+                eligible = eligible[:1]
+            else:
+                eligible = [eligible[round(i * (len(eligible) - 1) / (opts.max_passages - 1))]
+                            for i in range(opts.max_passages)]
         scores = []
-        for encoded in encodings:
-            if len(encoded.ids) < 45 and scores:
-                continue
-            outputs = session.run(None, {
-                "input_ids": np.asarray([encoded.ids], dtype=np.int64),
-                "attention_mask": np.asarray([encoded.attention_mask], dtype=np.int64),
+        for encoded in eligible:
+            ids = np.asarray([encoded.ids], dtype=np.int64)
+            output = session.run(None, {
+                "input_ids": ids,
+                "attention_mask": np.ones_like(ids),
             })[0][0]
-            scores.append(score_from_logit(float(outputs[1] - outputs[0])))
+            scores.append(score_from_logit(float(output[1] - output[0])))
         score = sum(scores) / len(scores)
         evidence = [f"Ettin-150M INT8 · {len(scores)} passage{'s' if len(scores) != 1 else ''} scored"]
         if sampled:
-            evidence.append("Sampled beginning, middle, and end.")
-        label = "likely_ai" if min(scores) >= .80 else "low_signal" if max(scores) <= .20 else "uncertain"
-        if len(words) < 75 and label != "uncertain":
+            evidence.append("Part of the document was sampled.")
+        label = "likely_ai" if min(scores) >= opts.text_threshold else "low_signal" if max(scores) <= opts.low_threshold else "uncertain"
+        if min(scores) <= opts.low_threshold and max(scores) >= opts.text_threshold:
+            label = "mixed"
+            evidence.append("Passages contain both high and low AI signals.")
+        elif max(scores) - min(scores) >= opts.disagreement:
+            label = "uncertain"
+            evidence.append("Passage scores disagree.")
+        if len(words) < max(opts.min_words, opts.verdict_words):
             label = "uncertain"
             evidence.append("Short passage. Scan more text for a stronger signal.")
-        elif max(scores) - min(scores) >= .55:
-            evidence.append("Passage scores disagree.")
-        return result("text", label, evidence, score)
+        details = {"word_count": len(words), "sampled": sampled}
+        if opts.report_passages:
+            details["passages"] = [round(point, 5) for point in scores]
+        return result("text", label, evidence, score, **details)
 
     def image(self, data):
         if not isinstance(data, bytes) or not 0 < len(data) <= MAX_IMAGE:
             raise InvalidInput("Image limit is 12 MiB.")
 
-        import numpy as np
+        opts = self.options
         from PIL import Image, ImageOps, UnidentifiedImageError
 
         try:
             with Image.open(io.BytesIO(data)) as original:
                 width, height = original.size
-                if original.format not in {"JPEG", "PNG", "WEBP", "TIFF", "BMP"}:
-                    raise InvalidInput("Use JPEG, PNG, WebP, TIFF or BMP.")
+                if original.format not in {"JPEG", "PNG", "WEBP", "TIFF", "BMP", "AVIF", "GIF"}:
+                    raise InvalidInput("Use JPEG, PNG, WebP, TIFF, BMP, AVIF, or GIF.")
                 if width * height > 30_000_000 or max(width, height) > 12_000:
                     raise InvalidInput("Image exceeds the 30-megapixel decode limit.")
-                if getattr(original, "is_animated", False):
-                    raise InvalidInput("Animated images are outside detector coverage.")
+                animated = getattr(original, "is_animated", False)
+                if animated and not opts.allow_animated:
+                    raise InvalidInput("Enable first-frame scanning to analyze an animated image.")
                 if min(width, height) < 64 or max(width, height) > min(width, height) * 8:
                     return result("image", "uncertain", ["Image is too small or too narrow for a reliable pixel scan."])
-                evidence, trusted = provenance(original, data, self.directory / "c2pa-trust.pem")
+                evidence, trusted = provenance(original, data, self.directory / "c2pa-trust.pem") if opts.metadata or opts.profile == "provenance" else ([], False)
                 if trusted:
                     return result("image", "declared_ai", evidence)
-                image = ImageOps.exif_transpose(original)
+                if opts.profile == "provenance":
+                    return result("image", "uncertain", evidence or ["No embedded generative provenance found."])
+                if animated:
+                    evidence.append("First animation frame only.")
+                orientation = original.getexif().get(274, 1)
+                image = ImageOps.exif_transpose(original) if orientation in range(2, 9) else original
                 if "A" in image.getbands() or "transparency" in image.info:
                     rgba = image.convert("RGBA")
                     preview = rgba.getchannel("A").resize((80, 80), Image.Resampling.BOX)
@@ -144,11 +191,13 @@ class Detector:
                         return result("image", "uncertain", evidence + ["Large transparent regions reduce detector reliability."])
                     background = Image.new("RGBA", rgba.size, "white")
                     image = Image.alpha_composite(background, rgba)
-                image = image.convert("RGB")
+                image = image.convert("RGB") if image.mode != "RGB" or image is original else image
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as error:
             raise InvalidInput("Unreadable or unsupported image.") from error
 
-        luma = np.asarray(image.convert("L").resize((96, 96), Image.Resampling.BILINEAR), dtype=np.float32)
+        import numpy as np
+
+        luma = np.asarray(image.resize((96, 96), Image.Resampling.BILINEAR).convert("L"), dtype=np.float32)
         if float(luma.std()) < 2:
             return result("image", "uncertain", evidence + ["Image has too little variation for a pixel scan."])
         degraded = image_quality_limit(image)
@@ -171,21 +220,25 @@ class Detector:
 
         first = logit(440)
         score = score_from_logit(first + .2)
+        views = [score]
         label = "uncertain"
         evidence.append("Sieve · Community Forensics ViT-S")
-        if .25 <= score <= .85 and short >= 128:
+        if short >= opts.thumbnail_side and (opts.image_views == "double" or opts.image_views == "adaptive" and .25 <= score <= .85):
             second = logit(short if short >= 384 else 384)
+            views.append(score_from_logit(second + .2))
             score = score_from_logit((first + second) / 2 + .2)
             evidence.append("Two image views checked.")
-        if short < 128:
+        if short < opts.thumbnail_side:
             evidence.append("Small thumbnail. Scan the original for a stronger signal.")
         elif degraded:
             evidence.append(degraded)
-        elif score >= .80:
+        elif max(views) - min(views) >= opts.disagreement:
+            evidence.append("The image views disagree.")
+        elif score >= opts.image_threshold:
             label = "likely_ai"
-        elif score <= .20:
+        elif score <= opts.low_threshold:
             label = "low_signal"
-        return result("image", label, evidence, score)
+        return result("image", label, evidence, score, width=width, height=height, views=[round(value, 5) for value in views])
 
     def file(self, value):
         if not isinstance(value, str):
@@ -194,35 +247,55 @@ class Detector:
         suffix = path.suffix.lower()
         if suffix not in TEXT_SUFFIXES | IMAGE_SUFFIXES:
             raise InvalidInput("Use a supported image, .txt or .md.")
-        limit = MAX_TEXT * 4 if suffix in TEXT_SUFFIXES else MAX_IMAGE
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        limit = MAX_DOCUMENT if suffix in TEXT_SUFFIXES else MAX_IMAGE
+        if path.is_symlink():
+            raise OSError("Symlinks are not scanned.")
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+        fd = os.open(path, flags)
         with os.fdopen(fd, "rb") as file:
             info = os.fstat(file.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
                 raise InvalidInput("File is too large or is not a regular file.")
             data = file.read(limit + 1)
+        if len(data) > limit:
+            raise InvalidInput("File exceeds the extraction size limit.")
         if suffix in TEXT_SUFFIXES:
-            try:
-                return self.text(data.decode("utf-8-sig"))
-            except UnicodeDecodeError as error:
-                raise InvalidInput("Text file must use UTF-8.") from error
-        return self.image(data)
+            def document():
+                from zipfile import BadZipFile
+                from xml.etree.ElementTree import ParseError
+                try:
+                    text, truncated = extract(data, suffix)
+                except UnicodeError as error:
+                    raise InvalidInput("Text file must use UTF-8 or BOM-marked UTF-16.") from error
+                except (ValueError, KeyError, BadZipFile, ParseError, RecursionError) as error:
+                    raise InvalidInput("Could not extract text from this document.") from error
+                answer = self.text(text)
+                answer["format"] = suffix[1:]
+                if truncated:
+                    answer["evidence"].append("Only the first part of this document was extracted.")
+                return answer
+            return self.cached(suffix, data, document)
+        return self.cached("image", data, lambda: self.image(data))
 
     def handle(self, req, browser=False):
         started = perf_counter()
         if not isinstance(req, dict):
             raise InvalidInput("Invalid scan request.")
         kind, data = req.get("kind"), req.get("data")
-        if kind == "text":
-            response = self.text(data)
+        self.options = Options.parse(req.get("options"))
+        if kind == "text" and isinstance(data, str) and len(data) <= MAX_TEXT:
+            response = self.cached("text", data, lambda: self.text(data))
         elif kind == "image" and isinstance(data, str):
             if len(data) > (MAX_IMAGE + 2) // 3 * 4:
                 raise InvalidInput("Image limit is 12 MiB.")
-            response = self.image(base64.b64decode(data, validate=True))
+            pixels = base64.b64decode(data, validate=True)
+            response = self.cached("image", pixels, lambda: self.image(pixels))
         elif kind == "file" and not browser:
             response = self.file(data)
         else:
             raise InvalidInput("Unsupported scan type.")
+        response = response.copy()
+        response["profile"] = self.options.profile
         response["milliseconds"] = round((perf_counter() - started) * 1000)
         return response
 
@@ -317,15 +390,34 @@ def read_exact(size):
 
 
 def serve(detector, browser):
-    # Native Messaging framing works for the app too. No listener or local server.
-    while select.select([0], [], [], IDLE_SECONDS)[0]:
-        header = read_exact(4)
-        if not header:
+    # select() cannot wait on stdio pipes on Windows. One blocking reader
+    # provides the same quiet idle behavior and bounded queue on all platforms.
+    pending = Queue(maxsize=1)
+
+    def read_frames():
+        try:
+            while header := read_exact(4):
+                size = struct.unpack("<I", header)[0]
+                if not 0 < size <= MAX_MESSAGE:
+                    break
+                payload = read_exact(size)
+                if payload is None:
+                    break
+                pending.put(payload)
+        except OSError:
+            pass
+        pending.put(None)
+
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.setmode(0, os.O_BINARY)
+        msvcrt.setmode(1, os.O_BINARY)
+    Thread(target=read_frames, daemon=True, name="native-stdio").start()
+    while True:
+        try:
+            payload = pending.get(timeout=detector.options.idle_seconds)
+        except Empty:
             return
-        size = struct.unpack("<I", header)[0]
-        if not 0 < size <= MAX_MESSAGE:
-            return
-        payload = read_exact(size)
         if payload is None:
             return
         try:
@@ -333,25 +425,28 @@ def serve(detector, browser):
         except (UnicodeError, ValueError, RecursionError):
             request = None
         output = json.dumps(reply(detector, request, browser), ensure_ascii=False).encode()
-        sys.stdout.buffer.write(struct.pack("<I", len(output)) + output)
-        sys.stdout.buffer.flush()
+        try:
+            sys.stdout.buffer.write(struct.pack("<I", len(output)) + output)
+            sys.stdout.buffer.flush()
+        except BrokenPipeError:
+            return
+
+
+def model_directory():
+    default = (Path(sys.executable).parent.parent if getattr(sys, "frozen", False) else
+               Path(__file__).resolve().parent.parent) / "models"
+    return Path(os.environ.get("TOPFRAME_MODELS", default))
 
 
 def main():
     args = sys.argv[1:]
-    models = Path(os.environ.get("TOPFRAME_MODELS", Path(sys.executable).parent.parent / "models"))
-    detector = Detector(models)
     if args == ["--desktop"]:
-        serve(detector, False)
-    elif args and all(arg.startswith(("chrome-extension://", "moz-extension://")) for arg in args[:1]):
-        serve(detector, True)
-    elif len(args) == 1 and args[0] == "--stdin":
-        print(json.dumps(reply(detector, {"kind": "text", "data": sys.stdin.read(MAX_TEXT + 1)})))
-    elif len(args) == 1 and not args[0].startswith("--"):
-        print(json.dumps(reply(detector, {"kind": "file", "data": args[0]})))
+        serve(Detector(model_directory()), False)
+    elif args and args[0].startswith(("chrome-extension://", "moz-extension://")):
+        serve(Detector(model_directory()), True)
     else:
-        print("Usage: detector FILE | detector --stdin", file=sys.stderr)
-        return 2
+        from interface import main as cli
+        return cli(args, model_directory())
     return 0
 
 

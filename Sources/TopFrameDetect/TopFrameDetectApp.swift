@@ -51,6 +51,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         menu.removeAllItems()
         add("Open Top Frame Detect", #selector(showDashboard), "o", to: menu)
         add("Scan Clipboard", #selector(scanClipboard), "", to: menu)
+        add("Open Workbench", #selector(showWorkbench), "", to: menu)
+        add(state.paused ? "Resume Background Scanning" : "Pause Background Scanning", #selector(togglePause), "", to: menu)
         menu.addItem(.separator())
         let watch = add("Watch Clipboard", #selector(toggleClipboard), "", to: menu)
         watch.state = state.clipboardEnabled ? .on : .off
@@ -91,6 +93,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         state.submitClipboard()
     }
 
+    @objc private func showWorkbench() { state.openWorkbench() }
+    @objc private func togglePause() { state.togglePause() }
     @objc private func toggleClipboard() { state.toggleClipboard(!state.clipboardEnabled) }
     @objc private func quit() { NSApp.terminate(nil) }
 }
@@ -112,13 +116,16 @@ struct Dashboard: View {
     @State private var section = Section.scan
     @State private var draft = ""
     @State private var dropping = false
-    @State private var picking = false
+    @State private var activityFilter = "All"
 
     private var base: Color {
         colorScheme == .dark ? Color(red: 0.105, green: 0.107, blue: 0.125) : Color(red: 0.94, green: 0.945, blue: 0.96)
     }
     private var watching: Bool { state.clipboardEnabled || state.folder != nil }
-    private let supported: [UTType] = [.plainText, .jpeg, .png, .webP, .tiff, .bmp] + [UTType(filenameExtension: "md")].compactMap { $0 }
+    private var filtered: [ActivityItem] {
+        guard activityFilter != "All" else { return state.activity }
+        return state.activity.filter { $0.result.kind == activityFilter }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -148,12 +155,7 @@ struct Dashboard: View {
             }
             .ignoresSafeArea()
         }
-        .fileImporter(isPresented: $picking, allowedContentTypes: supported) { outcome in
-            switch outcome {
-            case .success(let url): state.submitFile(url)
-            case .failure(let error): state.error = error.localizedDescription
-            }
-        }
+
     }
 
     private var header: some View {
@@ -212,7 +214,17 @@ struct Dashboard: View {
         HStack(alignment: .top, spacing: 12) {
             card {
                 Text("New scan").font(.system(size: 17, weight: .semibold))
-                Text("Paste English prose or choose an image.").font(.system(size: 12)).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Paste English prose or choose files.")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                    Spacer()
+                    Picker("Scan profile", selection: $state.profile) {
+                        ForEach(ScanProfile.allCases) { profile in Text(profile.title).tag(profile) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 113)
+                    .accessibilityLabel("Scan profile")
+                }
 
                 ZStack(alignment: .topLeading) {
                     if draft.isEmpty {
@@ -246,13 +258,13 @@ struct Dashboard: View {
                 }
 
                 Button {
-                    picking = true
+                    state.chooseFiles()
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "doc.badge.plus").font(.system(size: 17, weight: .medium))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Choose or drop a file").font(.system(size: 12, weight: .semibold))
-                            Text("Image, TXT, or Markdown").font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text("Choose or drop files").font(.system(size: 12, weight: .semibold))
+                            Text("Images, text, PDF, Word, and ebooks").font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
@@ -263,8 +275,9 @@ struct Dashboard: View {
                 }
                 .buttonStyle(.plain)
                 .dropDestination(for: URL.self) { urls, _ in
-                    guard let url = urls.first, url.isFileURL else { return false }
-                    state.submitFile(url)
+                    let files = urls.filter(\.isFileURL).prefix(8)
+                    guard !files.isEmpty else { return false }
+                    for url in files.reversed() { state.submitFile(url) }
                     return true
                 } isTargeted: { dropping = $0 }
             }
@@ -276,6 +289,7 @@ struct Dashboard: View {
                     Label(error, systemImage: "exclamationmark.circle").font(.system(size: 12)).foregroundStyle(.orange)
                 } else if let item = state.latest {
                     resultView(item.result)
+                    Button("Copy Result") { state.copyResult(item.result) }
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         Image(systemName: "scope").font(.system(size: 23, weight: .medium)).foregroundStyle(Color.accentColor)
@@ -296,7 +310,7 @@ struct Dashboard: View {
 
     private func resultView(_ result: ScanResult) -> some View {
         let color: Color = result.verdict == "likely_ai" || result.verdict == "declared_ai" ? .orange :
-            result.verdict == "low_signal" ? .green : .secondary
+            result.verdict == "low_signal" ? .green : result.verdict == "mixed" ? .purple : .secondary
         return VStack(alignment: .leading, spacing: 10) {
             Label(result.title, systemImage: result.kind == "image" ? "photo" : "text.alignleft")
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
@@ -318,7 +332,19 @@ struct Dashboard: View {
                 .padding(.vertical, 3)
                 .accessibilityElement(children: .combine)
             }
-            ForEach(result.evidence, id: \.self) { item in
+            if let passages = result.passages, passages.count > 1 {
+                HStack(spacing: 4) {
+                    ForEach(Array(passages.enumerated()), id: \.offset) { _, point in
+                        Text(point.formatted(.percent.precision(.fractionLength(0))))
+                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .padding(.vertical, 3)
+                            .padding(.horizontal, 4)
+                            .background(.primary.opacity(0.06), in: Capsule())
+                    }
+                }
+                .accessibilityLabel("Individual AI passage scores")
+            }
+            ForEach(Array(result.evidence.enumerated()), id: \.offset) { _, item in
                 Text(item).font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -331,12 +357,17 @@ struct Dashboard: View {
             HStack {
                 Text("Recent scans").font(.system(size: 17, weight: .semibold))
                 Spacer()
+                Picker("Filter", selection: $activityFilter) {
+                    Text("All").tag("All")
+                    Text("Text").tag("text")
+                    Text("Images").tag("image")
+                }.labelsHidden().frame(width: 92)
                 Button("Clear", action: state.clear).disabled(state.activity.isEmpty)
             }
-            if state.activity.isEmpty {
+            if filtered.isEmpty {
                 Text("Scans from this session appear here.").foregroundStyle(.secondary).padding(.vertical, 20)
             }
-            ForEach(state.activity) { item in
+            ForEach(filtered) { item in
                 Divider()
                 HStack(spacing: 10) {
                     Image(systemName: item.result.kind == "text" ? "text.alignleft" : "photo")
@@ -360,7 +391,11 @@ struct Dashboard: View {
 
     private var sourcesPage: some View {
         card {
-            Text("Background sources").font(.system(size: 17, weight: .semibold))
+            HStack {
+                Text("Background sources").font(.system(size: 17, weight: .semibold))
+                Spacer()
+                Button(state.paused ? "Resume" : "Pause", action: state.togglePause)
+            }
             Text("Choose what to scan. Activity stays in memory for this session.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             Divider().padding(.vertical, 3)
@@ -397,6 +432,15 @@ struct Dashboard: View {
             if let browserStatus = state.browserStatus {
                 Text(browserStatus).font(.system(size: 11)).foregroundStyle(.secondary)
             }
+            Divider().padding(.vertical, 3)
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Workbench", systemImage: "rectangle.and.pencil.and.ellipsis").font(.system(size: 13, weight: .semibold))
+                    Text("Batch scans, reports, and advanced settings.").font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Open Workbench", action: state.openWorkbench)
+            }
             if let note = state.monitorNotice {
                 Text(note).font(.system(size: 11)).foregroundStyle(.orange)
             }
@@ -408,9 +452,9 @@ struct Dashboard: View {
             if state.busy {
                 ProgressView().controlSize(.small).scaleEffect(0.76)
             } else {
-                Circle().fill(watching ? .green : .secondary).frame(width: 6, height: 6)
+                Circle().fill(watching && !state.paused ? .green : .secondary).frame(width: 6, height: 6)
             }
-            Text(state.busy ? "Scanning locally…" : watching ? "Background scanning active" : "Idle · background sources off")
+            Text(state.busy ? "Scanning locally…" : state.paused ? "Background scans paused" : watching ? "Background scanning active" : "Idle · background sources off")
             Spacer()
             if let item = state.latest { Text("\(item.result.milliseconds) ms").monospacedDigit() }
         }

@@ -28,9 +28,10 @@ cp LICENSE THIRD_PARTY.md "$resources/"
 mkdir -p "$resources/RuntimeLicenses"
 "$python" scripts/runtime_licenses.py "$resources/RuntimeLicenses"
 cp "$models/"{image.onnx,text.onnx,tokenizer.json,c2pa-trust.pem} "$resources/models/"
+cp engine/models.json "$resources/models/models.json"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
-"$resources/worker/detector" --stdin < /dev/null | grep -q '"uncertain"'
+TOPFRAME_WORKER="$resources/worker/detector" "$python" tests/package_probe.py
 name="Top-Frame-Detect-macOS-$(uname -m).zip"
 ditto -c -k --keepParent "$app" "$stage/$name"
 if [[ -e "$out/Top Frame Detect.app" ]]; then

@@ -1,23 +1,84 @@
-name: Verify
+name: Verify and package
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  macos:
-    runs-on: macos-latest
+  package:
+    name: Package ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, name: macOS-arm64 }
+          - { runner: windows-latest, name: Windows-x64 }
+          - { runner: ubuntu-22.04, name: Linux-x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 22
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: |
-          python -m pip install --only-binary=:all: -r engine/requirements.txt
-      - run: swift build -c release
+      - name: Install Linux GUI and runtime libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libtk8.6 libx11-6 libxext6 libxrender1 libxss1 libxft2
+      - name: Install pinned runtime
+        run: |
+          python -m pip install --only-binary=:all: -r engine/requirements.txt pyinstaller==6.19.0
       - run: python -m unittest discover -s tests -v
-      - run: find browser tests \( -name '*.js' -o -name '*.cjs' \) -exec node --check '{}' \;
+      - name: Verify JavaScript
+        shell: bash
+        run: find browser tests \( -name '*.js' -o -name '*.cjs' \) -exec node --check '{}' \;
+      - name: Build and test macOS bundle
+        if: runner.os == 'macOS'
+        run: |
+          PYTHON="$(command -v python)" ./scripts/build_app.sh
+      - name: Build and test portable desktop bundle
+        if: runner.os != 'macOS'
+        run: python scripts/build_portable.py --smoke-ui
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-${{ matrix.name }}
+          path: |
+            dist/Top-Frame-Detect-*.zip
+            dist/Top-Frame-Detect-*.tar.gz
+            dist/Top-Frame-Detect-*.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5
+
+  publish:
+    name: Publish GitHub release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: release/
+          merge-multiple: true
+      - name: Verify and publish all three packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd release
+          for package in             Top-Frame-Detect-macOS-arm64.zip             Top-Frame-Detect-Windows-x64.zip             Top-Frame-Detect-Linux-x64.tar.gz; do
+            test -s "$package"
+            shasum -a 256 -c "$package.sha256"
+          done
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag             --title "Top Frame Detect ${TAG#v}" --notes-file ../docs/release-0.2.md             Top-Frame-Detect-*

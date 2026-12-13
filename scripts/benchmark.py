@@ -10,6 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "engine"))
 from detect import Detector, reply
+from options import PROFILES
 
 
 def summarize(records):
@@ -43,6 +44,7 @@ def main():
     parser.add_argument("kind", choices=["text", "image"])
     parser.add_argument("--models", type=Path, default=ROOT / "models")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--profile", choices=PROFILES, default="balanced")
     args = parser.parse_args()
     detector = Detector(args.models)
     records = []
@@ -51,7 +53,7 @@ def main():
             request = {"kind": "text", "data": row["text"][:24_000]}
         else:
             request = {"kind": "file", "data": str(args.data.parent / row["file"])}
-        result = reply(detector, request)
+        result = reply(detector, {**request, "options": {"profile": args.profile, "cache_entries": 0}})
         records.append({
             "id": row["row_idx"],
             "source": row.get("src", row.get("model")),
