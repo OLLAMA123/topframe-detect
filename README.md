@@ -4,6 +4,8 @@ A macOS menu-bar app for local AI-generated text and image detection. Built in S
 
 [Download for Apple Silicon](https://github.com/OLLAMA123/topframe-detect/releases/latest)
 
+![Top Frame Detect dashboard showing a sample text verdict](docs/dashboard.png)
+
 ## Scan
 
 - **Text** — paste English prose or open a UTF-8 TXT or Markdown file. Longer text gives the model more to work with.
