@@ -1,9 +1,8 @@
-const watch = document.querySelector("#watch");
-const status = document.querySelector("#status");
-const page = document.querySelector("#page");
-const selection = document.querySelector("#selection");
-const image = document.querySelector("#image");
-const defaults = { paused: false, textEnabled: true, imageEnabled: true, flagsOnly: false, profile: "balanced", imageBudget: 30, reuse: true };
+const $ = selector => document.querySelector(selector);
+const watch = $("#watch"), watchAll = $("#watchAll"), status = $("#status"), summary = $("#summary");
+const buttons = [[$("#page"), "scan-page"], [$("#selection"), "scan-selection"], [$("#image"), "scan-visible-image"]];
+const ALL_SITES = ["http://*/*", "https://*/*"];
+const defaults = { paused: false, textEnabled: true, imageEnabled: true, profile: "balanced", imageBudget: 30, reuse: true, style: "underline" };
 chrome.storage.local.get(defaults).then(values => {
   for (const [key, fallback] of Object.entries(defaults)) {
     const field = document.getElementById(key);
@@ -15,10 +14,64 @@ chrome.storage.local.get(defaults).then(values => {
   }
 });
 
+function describe(result) {
+  if (result.error) return result.error;
+  if (result.score == null) return result.verdict === "declared_ai" ? "AI declared by signed provenance" : "Uncertain";
+  return `${Math.round(result.score * 100)}% AI score · ${result.verdict.replaceAll("_", " ")}`;
+}
+
+async function showSummary(tabId) {
+  const state = await chrome.tabs.sendMessage(tabId, { type: "state" }, { frameId: 0 }).catch(() => null);
+  const parts = [];
+  if (state?.passages) parts.push(`${state.passages} AI passage${state.passages === 1 ? "" : "s"}`);
+  if (state?.images) parts.push(`${state.images} AI image${state.images === 1 ? "" : "s"}`);
+  summary.hidden = !parts.length;
+  summary.textContent = parts.join(" · ") + " marked on this page";
+}
+
+async function setScripts(id, matches, on) {
+  await chrome.scripting.unregisterContentScripts({ ids: [id] }).catch(() => {});
+  if (on) await chrome.scripting.registerContentScripts([{ id, matches, js: ["content.js"], css: ["overlay.css"], runAt: "document_idle" }]);
+}
+
+async function broadcast(type, matches) {
+  for (const tab of await chrome.tabs.query({ url: matches }).catch(() => [])) {
+    chrome.tabs.sendMessage(tab.id, { type }, { frameId: 0 }).catch(() => {});
+  }
+}
+
 (async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   let url;
   try { url = new URL(tab.url); } catch { /* Restricted page. */ }
+  const everywhere = await chrome.permissions.contains({ origins: ALL_SITES });
+  watchAll.checked = everywhere;
+  watchAll.disabled = false;
+  watchAll.addEventListener("change", async () => {
+    watchAll.disabled = true;
+    try {
+      if (watchAll.checked) {
+        if (!await chrome.permissions.request({ origins: ALL_SITES })) { watchAll.checked = false; return; }
+        await setScripts("all-sites", ALL_SITES, true);
+        if (url && ["https:", "http:"].includes(url.protocol)) {
+          await chrome.runtime.sendMessage({ type: "ensure", tabId: tab.id });
+          await chrome.tabs.sendMessage(tab.id, { type: "start" }, { frameId: 0 });
+        }
+      } else {
+        await setScripts("all-sites", ALL_SITES, false);
+        await chrome.permissions.remove({ origins: ALL_SITES });
+        await broadcast("stop", ALL_SITES);
+      }
+      status.textContent = watchAll.checked ? "Watching every site." : "Stopped watching every site.";
+    } catch {
+      status.textContent = "Could not change site access.";
+      watchAll.checked = await chrome.permissions.contains({ origins: ALL_SITES });
+    } finally {
+      watchAll.disabled = false;
+      watch.disabled = watchAll.checked || !url;
+      if (url) watch.checked = await chrome.permissions.contains({ origins: [url.protocol + "//" + url.hostname + "/*"] });
+    }
+  });
   if (!url || !["https:", "http:"].includes(url.protocol)) {
     status.textContent = "Open a website to scan.";
     return;
@@ -26,10 +79,11 @@ chrome.storage.local.get(defaults).then(values => {
   const origin = url.protocol + "//" + url.hostname + "/*";
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(origin));
   const id = "site-" + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
-  const inject = () => chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
   watch.checked = await chrome.permissions.contains({ origins: [origin] });
-  watch.disabled = page.disabled = selection.disabled = image.disabled = false;
+  watch.disabled = everywhere;
+  for (const [button] of buttons) button.disabled = false;
   status.textContent = watch.checked ? "Automatic scans are on." : "Automatic scans are off.";
+  showSummary(tab.id);
   watch.addEventListener("change", async () => {
     watch.disabled = true;
     try {
@@ -38,42 +92,32 @@ chrome.storage.local.get(defaults).then(values => {
           watch.checked = false;
           return;
         }
-        if (!(await chrome.scripting.getRegisteredContentScripts({ ids: [id] })).length) {
-          await chrome.scripting.registerContentScripts([{ id, matches: [origin], js: ["content.js"], runAt: "document_idle" }]);
-        }
-        await inject();
-        await chrome.tabs.sendMessage(tab.id, { type: "start" });
+        await setScripts(id, [origin], true);
+        await chrome.runtime.sendMessage({ type: "ensure", tabId: tab.id });
+        await chrome.tabs.sendMessage(tab.id, { type: "start" }, { frameId: 0 });
       } else {
-        const tabs = await chrome.tabs.query({ url: origin }).catch(() => []);
-        await chrome.scripting.unregisterContentScripts({ ids: [id] }).catch(() => {});
+        await setScripts(id, [origin], false);
         await chrome.permissions.remove({ origins: [origin] });
-        for (const entry of [...tabs, tab]) {
-          if (!entry.url) continue;
-          const address = new URL(entry.url);
-          if (address.protocol === url.protocol && address.hostname === url.hostname) {
-            chrome.tabs.sendMessage(entry.id, { type: "stop" }).catch(() => {});
-          }
-        }
+        await broadcast("stop", [origin]);
       }
       status.textContent = watch.checked ? "Automatic scans are on." : "Automatic scans are off.";
     } catch {
       status.textContent = "Could not update scanning for this site.";
       watch.checked = await chrome.permissions.contains({ origins: [origin] });
-    } finally { watch.disabled = false; }
+    } finally { watch.disabled = watchAll.checked; }
   });
 
-  for (const [button, type] of [[page, "scan-page"], [selection, "scan-selection"], [image, "scan-visible-image"]]) {
+  for (const [button, type] of buttons) {
     button.addEventListener("click", async () => {
-      page.disabled = selection.disabled = image.disabled = true;
+      for (const [item] of buttons) item.disabled = true;
       status.textContent = "Scanning locally…";
       try {
-        await inject();
-        const result = await chrome.tabs.sendMessage(tab.id, { type });
-        status.textContent = result.error || (result.score == null ? "Uncertain" :
-          `${Math.round(result.score * 100)}% AI score · ${result.verdict.replaceAll("_", " ")}`);
+        if (!await chrome.runtime.sendMessage({ type: "ensure", tabId: tab.id })) throw new Error();
+        status.textContent = describe(await chrome.tabs.sendMessage(tab.id, { type }, { frameId: 0 }));
+        await showSummary(tab.id);
       } catch {
         status.textContent = "This tab cannot be scanned.";
-      } finally { page.disabled = selection.disabled = image.disabled = false; }
+      } finally { for (const [item] of buttons) item.disabled = false; }
     });
   }
 })().catch(() => { status.textContent = "Browser access unavailable."; });

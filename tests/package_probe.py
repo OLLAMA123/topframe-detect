@@ -1,14 +1,12 @@
 """Exercise the final packaged models over the same transport used by the UI."""
 import base64
-import io
 import json
 import os
 from pathlib import Path
 import struct
 import subprocess
 from threading import Timer
-
-from PIL import Image
+import zlib
 
 EXAMPLE = (
     "The river had risen in the night and left a thin line of mud on the garden wall. "
@@ -18,21 +16,30 @@ EXAMPLE = (
 )
 
 
+def png(width=390, height=410):
+    """A textured RGB test card built with the standard library only."""
+    rows = b"".join(b"\0" + bytes(
+        channel for x in range(width)
+        for channel in ((x * 7 + y * 3) % 256, (x * y // 9) % 256, (x ^ y) % 256)
+    ) for y in range(height))
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
 def check_worker(worker):
-    with Image.effect_mandelbrot((390, 410), (-2, -1, .75, 1), 60).convert("RGB") as picture, io.BytesIO() as source:
-        picture.save(source, "PNG")
-        image = base64.b64encode(source.getvalue()).decode()
+    image = base64.b64encode(png()).decode()
     requests = [
         {"kind": "text", "data": EXAMPLE},
         {"kind": "text", "data": EXAMPLE},
         {"kind": "image", "data": image},
     ]
     worker_path = str(Path(worker).resolve())
-    print("Verifying hashes in frozen worker…", flush=True)
+    print("Verifying hashes in packaged worker…", flush=True)
     verify = subprocess.run([worker_path, "--verify-models"], capture_output=True, check=True, timeout=40)
     assets = json.loads(verify.stdout)
     assert len(assets) == 4 and all(asset["ok"] for asset in assets.values()), assets
-    print("Checking one-shot inference in frozen worker…", flush=True)
+    print("Checking one-shot inference in packaged worker…", flush=True)
     oneshot = subprocess.run([worker_path, "--stdin"], input=EXAMPLE.encode(), capture_output=True, check=True, timeout=45)
     assert json.loads(oneshot.stdout)["score"] is not None, oneshot.stdout
     print("Checking persistent binary pipe…", flush=True)

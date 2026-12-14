@@ -19,7 +19,7 @@ jobs:
           - { runner: windows-latest, name: Windows-x64 }
           - { runner: ubuntu-22.04, name: Linux-x64 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 22
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -28,13 +28,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - name: Install Linux GUI and runtime libraries
+      - name: Install Rust
+        shell: bash
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux GUI libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libtk8.6 libx11-6 libxext6 libxrender1 libxss1 libxft2
-      - name: Install pinned runtime
-        run: |
-          python -m pip install --only-binary=:all: -r engine/requirements.txt pyinstaller==6.19.0
-      - run: python -m unittest discover -s tests -v
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgl1 libegl1 libgl1-mesa-dri libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6
+      - name: Unit tests
+        run: cargo test --release --locked
       - name: Verify JavaScript
         shell: bash
         run: |
@@ -43,11 +45,14 @@ jobs:
           done < <(find browser tests \( -name '*.js' -o -name '*.cjs' \) -print0)
       - name: Build and test macOS bundle
         if: runner.os == 'macOS'
-        run: |
-          PYTHON="$(command -v python)" ./scripts/build_app.sh
+        run: PYTHON="$(command -v python)" ./scripts/build_app.sh
       - name: Build and test portable desktop bundle
         if: runner.os != 'macOS'
         run: python scripts/build_portable.py --smoke-ui
+      - name: Real-model tests
+        run: cargo test --release --locked -- --ignored
+        env:
+          TOPFRAME_MODELS: models
       - uses: actions/upload-artifact@v6
         with:
           name: release-${{ matrix.name }}
@@ -80,8 +85,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           cd release
-          for package in             Top-Frame-Detect-macOS-arm64.zip             Top-Frame-Detect-Windows-x64.zip             Top-Frame-Detect-Linux-x64.tar.gz; do
+          for package in Top-Frame-Detect-macOS-arm64.zip Top-Frame-Detect-Windows-x64.zip Top-Frame-Detect-Linux-x64.tar.gz; do
             test -s "$package"
             shasum -a 256 -c "$package.sha256"
           done
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag             --title "Top Frame Detect ${TAG#v}" --notes-file ../docs/release-0.2.md             Top-Frame-Detect-*
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Top Frame Detect ${TAG#v}" --notes-file ../docs/release-0.3.md \
+            Top-Frame-Detect-*

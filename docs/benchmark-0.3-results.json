@@ -1,0 +1,468 @@
+{
+  "summary": {
+    "cases": 50,
+    "positive_cases": 45,
+    "negative_cases": 5,
+    "false_positive_flags": 0,
+    "true_positive_flags": 43,
+    "uncertain": 1,
+    "errors": 0,
+    "scored_auc": 0.996,
+    "first_ms": 509,
+    "warm_median_ms": 154,
+    "warm_p95_ms": 765.5,
+    "peak_rss_mib": 533.7
+  },
+  "rows": [
+    {
+      "id": 14013,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9997035625376682,
+      "verdict": "likely_ai",
+      "ms": 509,
+      "error": null
+    },
+    {
+      "id": 18006,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9963698629582887,
+      "verdict": "likely_ai",
+      "ms": 114,
+      "error": null
+    },
+    {
+      "id": 10001,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.9998569504845867,
+      "verdict": "likely_ai",
+      "ms": 404,
+      "error": null
+    },
+    {
+      "id": 18021,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9993428453844111,
+      "verdict": "likely_ai",
+      "ms": 226,
+      "error": null
+    },
+    {
+      "id": 18016,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9997780257901765,
+      "verdict": "likely_ai",
+      "ms": 233,
+      "error": null
+    },
+    {
+      "id": 10002,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.9999165622231965,
+      "verdict": "likely_ai",
+      "ms": 174,
+      "error": null
+    },
+    {
+      "id": 10003,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.9999528653392997,
+      "verdict": "likely_ai",
+      "ms": 271,
+      "error": null
+    },
+    {
+      "id": 2021,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.997714683460133,
+      "verdict": "likely_ai",
+      "ms": 63,
+      "error": null
+    },
+    {
+      "id": 14022,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.996294977900128,
+      "verdict": "likely_ai",
+      "ms": 84,
+      "error": null
+    },
+    {
+      "id": 10017,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.99969169632007,
+      "verdict": "likely_ai",
+      "ms": 238,
+      "error": null
+    },
+    {
+      "id": 2015,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9999974192891287,
+      "verdict": "likely_ai",
+      "ms": 209,
+      "error": null
+    },
+    {
+      "id": 18009,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9996392836699879,
+      "verdict": "likely_ai",
+      "ms": 758,
+      "error": null
+    },
+    {
+      "id": 18018,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9996048169541687,
+      "verdict": "likely_ai",
+      "ms": 773,
+      "error": null
+    },
+    {
+      "id": 2019,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9999945840033446,
+      "verdict": "likely_ai",
+      "ms": 292,
+      "error": null
+    },
+    {
+      "id": 18019,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9991659411857134,
+      "verdict": "likely_ai",
+      "ms": 258,
+      "error": null
+    },
+    {
+      "id": 10016,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.9999195355940436,
+      "verdict": "likely_ai",
+      "ms": 308,
+      "error": null
+    },
+    {
+      "id": 14002,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9998248872197227,
+      "verdict": "likely_ai",
+      "ms": 382,
+      "error": null
+    },
+    {
+      "id": 4022,
+      "source": "eli5_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9998440729603396,
+      "verdict": "likely_ai",
+      "ms": 67,
+      "error": null
+    },
+    {
+      "id": 7011,
+      "source": "tldr_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.99983765555185,
+      "verdict": "likely_ai",
+      "ms": 72,
+      "error": null
+    },
+    {
+      "id": 14008,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.999915557593026,
+      "verdict": "likely_ai",
+      "ms": 133,
+      "error": null
+    },
+    {
+      "id": 10018,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.9999739174584901,
+      "verdict": "likely_ai",
+      "ms": 251,
+      "error": null
+    },
+    {
+      "id": 18005,
+      "source": "roct_machine_continuation_13B",
+      "ai": true,
+      "score": 0.999806346669398,
+      "verdict": "likely_ai",
+      "ms": 591,
+      "error": null
+    },
+    {
+      "id": 10022,
+      "source": "xsum_machine_specified_text-davinci-003",
+      "ai": true,
+      "score": 0.9982229767544487,
+      "verdict": "likely_ai",
+      "ms": 244,
+      "error": null
+    },
+    {
+      "id": 4016,
+      "source": "eli5_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9975565922730625,
+      "verdict": "likely_ai",
+      "ms": 71,
+      "error": null
+    },
+    {
+      "id": 7019,
+      "source": "tldr_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.9999990028115223,
+      "verdict": "likely_ai",
+      "ms": 380,
+      "error": null
+    },
+    {
+      "id": 24008,
+      "source": "yelp_machine_continuation_flan_t5_large",
+      "ai": true,
+      "score": 0.9963689487523354,
+      "verdict": "likely_ai",
+      "ms": 88,
+      "error": null
+    },
+    {
+      "id": 24012,
+      "source": "yelp_machine_continuation_flan_t5_large",
+      "ai": true,
+      "score": 0.6967415383210644,
+      "verdict": "uncertain",
+      "ms": 211,
+      "error": null
+    },
+    {
+      "id": 14012,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9994789878367055,
+      "verdict": "likely_ai",
+      "ms": 96,
+      "error": null
+    },
+    {
+      "id": 2022,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9988486618532563,
+      "verdict": "likely_ai",
+      "ms": 138,
+      "error": null
+    },
+    {
+      "id": 14003,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.999971903231213,
+      "verdict": "likely_ai",
+      "ms": 175,
+      "error": null
+    },
+    {
+      "id": 24013,
+      "source": "yelp_machine_continuation_flan_t5_large",
+      "ai": true,
+      "score": 0.8855314104443102,
+      "verdict": "likely_ai",
+      "ms": 390,
+      "error": null
+    },
+    {
+      "id": 7018,
+      "source": "tldr_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.9999316127481314,
+      "verdict": "likely_ai",
+      "ms": 111,
+      "error": null
+    },
+    {
+      "id": 14005,
+      "source": "wp_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9999879075361706,
+      "verdict": "likely_ai",
+      "ms": 154,
+      "error": null
+    },
+    {
+      "id": 2009,
+      "source": "cmv_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.9486525403586816,
+      "verdict": "likely_ai",
+      "ms": 275,
+      "error": null
+    },
+    {
+      "id": 2018,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9994512357700579,
+      "verdict": "likely_ai",
+      "ms": 147,
+      "error": null
+    },
+    {
+      "id": 4021,
+      "source": "eli5_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9998956192874863,
+      "verdict": "likely_ai",
+      "ms": 75,
+      "error": null
+    },
+    {
+      "id": 7023,
+      "source": "tldr_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.9974550680477897,
+      "verdict": "likely_ai",
+      "ms": 79,
+      "error": null
+    },
+    {
+      "id": 2016,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.999946311151398,
+      "verdict": "likely_ai",
+      "ms": 119,
+      "error": null
+    },
+    {
+      "id": 2003,
+      "source": "cmv_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.9949808269316402,
+      "verdict": "likely_ai",
+      "ms": 84,
+      "error": null
+    },
+    {
+      "id": 4020,
+      "source": "eli5_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9862849580921589,
+      "verdict": "likely_ai",
+      "ms": 88,
+      "error": null
+    },
+    {
+      "id": 4014,
+      "source": "eli5_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9385642755719752,
+      "verdict": "likely_ai",
+      "ms": 97,
+      "error": null
+    },
+    {
+      "id": 2023,
+      "source": "cmv_machine_continuation_text-davinci-003",
+      "ai": true,
+      "score": 0.9996879329820504,
+      "verdict": "likely_ai",
+      "ms": 193,
+      "error": null
+    },
+    {
+      "id": 7016,
+      "source": "tldr_machine_continuation_flan_t5_xxl",
+      "ai": true,
+      "score": 0.9995832318730797,
+      "verdict": "likely_ai",
+      "ms": 82,
+      "error": null
+    },
+    {
+      "id": 14000,
+      "source": "wp_machine_continuation_13B",
+      "ai": true,
+      "score": 0.9992902942136682,
+      "verdict": "likely_ai",
+      "ms": 694,
+      "error": null
+    },
+    {
+      "id": 24010,
+      "source": "yelp_machine_continuation_flan_t5_large",
+      "ai": true,
+      "score": 0.01021997367531366,
+      "verdict": "low_signal",
+      "ms": 116,
+      "error": null
+    },
+    {
+      "id": 42017,
+      "source": "wp_human",
+      "ai": false,
+      "score": 4.567448321630519e-05,
+      "verdict": "low_signal",
+      "ms": 124,
+      "error": null
+    },
+    {
+      "id": 36002,
+      "source": "tldr_human",
+      "ai": false,
+      "score": 0.0015275155559673131,
+      "verdict": "low_signal",
+      "ms": 100,
+      "error": null
+    },
+    {
+      "id": 54004,
+      "source": "squad_human",
+      "ai": false,
+      "score": 0.00031583231445563703,
+      "verdict": "low_signal",
+      "ms": 116,
+      "error": null
+    },
+    {
+      "id": 42003,
+      "source": "wp_human",
+      "ai": false,
+      "score": 0.04888910441170962,
+      "verdict": "low_signal",
+      "ms": 1067,
+      "error": null
+    },
+    {
+      "id": 54001,
+      "source": "squad_human",
+      "ai": false,
+      "score": 2.3045947087561866e-05,
+      "verdict": "low_signal",
+      "ms": 92,
+      "error": null
+    }
+  ]
+}

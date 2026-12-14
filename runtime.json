@@ -1,0 +1,24 @@
+{
+  "version": "1.32.0",
+  "macos-arm64": {
+    "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-osx-arm64-1.32.0.tgz",
+    "bytes": 38721388,
+    "sha256": "8ddca23f532b9d4fbb279ba9b08dab6c0ac94fdc9aec2eb44a1db7049216c043",
+    "library": "onnxruntime-osx-arm64-1.32.0/lib/libonnxruntime.1.32.0.dylib",
+    "name": "libonnxruntime.dylib"
+  },
+  "linux-x64": {
+    "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz",
+    "bytes": 13425244,
+    "sha256": "bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503",
+    "library": "onnxruntime-linux-x64-1.32.0/lib/libonnxruntime.so.1.32.0",
+    "name": "libonnxruntime.so"
+  },
+  "windows-x64": {
+    "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip",
+    "bytes": 96945131,
+    "sha256": "aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127",
+    "library": "onnxruntime-win-x64-1.32.0/lib/onnxruntime.dll",
+    "name": "onnxruntime.dll"
+  }
+}
