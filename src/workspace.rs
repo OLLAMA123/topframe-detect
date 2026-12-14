@@ -80,19 +80,23 @@ impl Default for Preferences {
     }
 }
 
-fn same_type(a: &Value, b: &Value) -> bool {
-    std::mem::discriminant(a) == std::mem::discriminant(b) && (!a.is_number() || a.is_u64() == b.is_u64())
-}
-
 impl Preferences {
-    /// Keep each stored value only when it has the default's type, then clamp.
+    /// Keep each stored value only when it deserializes on its own, so one bad field never resets the rest; then clamp.
     pub fn load() -> Self {
-        let stored = read_json(&config_directory().join("settings.json")).unwrap_or(Value::Null);
-        let mut merged = serde_json::to_value(Self::default()).unwrap();
+        Self::from_stored(&read_json(&config_directory().join("settings.json")).unwrap_or(Value::Null))
+    }
+
+    fn from_stored(stored: &Value) -> Self {
+        let defaults = serde_json::to_value(Self::default()).unwrap();
+        let mut merged = defaults.clone();
         if let (Some(target), Some(source)) = (merged.as_object_mut(), stored.as_object()) {
-            for (key, default) in target.iter_mut() {
-                if let Some(value) = source.get(key).filter(|v| same_type(v, default)) {
-                    *default = value.clone();
+            for (key, slot) in target.iter_mut() {
+                if let Some(value) = source.get(key) {
+                    let mut trial = defaults.clone();
+                    trial[key.as_str()] = value.clone();
+                    if serde_json::from_value::<Self>(trial).is_ok() {
+                        *slot = value.clone();
+                    }
                 }
             }
         }
@@ -402,6 +406,15 @@ pub fn set_start_at_login(enabled: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_bad_preference_keeps_the_rest() {
+        let prefs = Preferences::from_stored(&serde_json::json!({"theme": "daylight", "folders": [1, 2], "font_size": 99, "watch_interval": 5_000_000_000u64}));
+        assert_eq!(prefs.theme, "daylight");
+        assert!(prefs.folders.is_empty());
+        assert_eq!(prefs.font_size, 20);
+        assert_eq!(prefs.watch_interval, Preferences::default().watch_interval);
+    }
 
     #[test]
     fn globs_eligibility_and_order() {

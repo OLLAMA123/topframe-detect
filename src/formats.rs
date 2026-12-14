@@ -54,6 +54,7 @@ fn entity(name: &str) -> Option<char> {
 pub fn html_text(source: &str) -> String {
     let mut out = String::new();
     let mut hidden: Vec<String> = Vec::new();
+    let lower = source.to_ascii_lowercase(); // Same byte offsets as `source`.
     let mut rest = source;
     while !rest.is_empty() && out.len() < MAX_EXTRACTED * 2 {
         let Some(open) = rest.find('<') else {
@@ -71,6 +72,9 @@ pub fn html_text(source: &str) -> String {
         rest = &rest[close + 1..];
         let closing = tag.starts_with('/');
         let name: String = tag.trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+        if name == "body" && !closing {
+            hidden.retain(|h| h != "head"); // HTML lets `</head>` be omitted.
+        }
         if EXCLUDED.contains(&name.as_str()) {
             if closing {
                 if hidden.last() == Some(&name) {
@@ -80,8 +84,8 @@ pub fn html_text(source: &str) -> String {
                 // Raw-text elements: skip straight to their end tag.
                 if matches!(name.as_str(), "script" | "style") {
                     let end = format!("</{name}");
-                    let lower = rest.to_ascii_lowercase();
-                    rest = lower.find(&end).map_or("", |i| &rest[i..]);
+                    let at = source.len() - rest.len();
+                    rest = lower[at..].find(&end).map_or("", |i| &rest[i..]);
                     continue;
                 }
                 hidden.push(name.clone());
@@ -273,6 +277,8 @@ mod tests {
     fn html_and_captions() {
         let html = "<html><head><title>x</title></head><body><script>var a = '<p>';</script><p>Hello &amp; welcome</p><div>Next&#33;</div></body></html>";
         assert_eq!(html_text(html).trim(), "Hello & welcome\n\nNext!");
+        assert_eq!(html_text("<head><title>t</title><body><p>Kept</p>").trim(), "Kept");
+        assert_eq!(html_text("<SCRIPT>x</Script><p>A</p><script>y</script>B").trim(), "A\nB");
         let (srt, _) = extract(b"1\n00:00:01,000 --> 00:00:02,000\n<i>Hi</i> there\n", "srt").unwrap();
         assert_eq!(srt, "Hi there");
         let (md, _) = extract(b"See [the docs](http://x) and\n```\ncode\n```\nend", "md").unwrap();

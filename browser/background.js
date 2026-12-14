@@ -43,6 +43,15 @@ function connect() {
     if (connection !== port) return;
     port = undefined;
     if (!active) return; // The worker exits on its own after a few idle seconds.
+    if (!/not found|forbidden/i.test(detail) && !active.retried) {
+      // The worker may have idled out just as this request was sent: resend once.
+      clearTimeout(active.timer);
+      active.retried = true;
+      queue.unshift(active);
+      active = undefined;
+      pump();
+      return;
+    }
     const error = /not found|forbidden/i.test(detail)
       ? "Install the browser connector in Top Frame Detect."
       : "Local worker closed. Try again.";
@@ -75,8 +84,8 @@ function pump() {
   }
 }
 
-async function key(kind, data) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${kind}\0${preferences.profile}\0${data}`));
+async function key(kind, data, profile) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${kind}\0${profile}\0${data}`));
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -94,8 +103,8 @@ function remember(id, reply) {
   if (cache.size > 256) cache.delete(cache.keys().next().value);
 }
 
-function options() {
-  return { profile: preferences.profile, cache_entries: preferences.reuse ? 32 : 0 };
+function options(profile) {
+  return { profile, cache_entries: preferences.reuse ? 32 : 0 };
 }
 
 async function imageBytes(url) {
@@ -126,20 +135,21 @@ async function imageBytes(url) {
 }
 
 async function scan(kind, data, manual) {
+  const profile = preferences.profile; // One profile for the cache key and the request.
   if (kind === "text") {
-    const id = await key(kind, data);
+    const id = await key(kind, data, profile);
     const hit = recall(id);
     if (hit) return hit;
-    const reply = await ask({ kind, data, options: options() }, manual);
+    const reply = await ask({ kind, data, options: options(profile) }, manual);
     remember(id, reply);
     return reply;
   }
   if (kind === "texts") {
-    const ids = await Promise.all(data.map(text => key("text", text)));
+    const ids = await Promise.all(data.map(text => key("text", text, profile)));
     const results = ids.map(recall);
     const missing = results.flatMap((result, index) => result ? [] : [index]);
     if (missing.length) {
-      const reply = await ask({ kind, data: missing.map(index => data[index]), options: options() }, manual);
+      const reply = await ask({ kind, data: missing.map(index => data[index]), options: options(profile) }, manual);
       if (reply.error) return reply;
       missing.forEach((index, position) => {
         results[index] = reply.results[position];
@@ -148,12 +158,12 @@ async function scan(kind, data, manual) {
     }
     return { kind, results };
   }
-  const id = await key("image-url", data);
+  const id = await key("image-url", data, profile);
   const hit = recall(id);
   if (hit) return hit;
   const bytes = await imageBytes(data).catch(() => null);
   if (!bytes) return { error: "Image bytes are unavailable on this page." };
-  const reply = await ask({ kind: "image", data: bytes, options: options() }, manual);
+  const reply = await ask({ kind: "image", data: bytes, options: options(profile) }, manual);
   remember(id, reply);
   return reply;
 }

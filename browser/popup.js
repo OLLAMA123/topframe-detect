@@ -59,8 +59,8 @@ async function broadcast(type, matches) {
         }
       } else {
         await setScripts("all-sites", ALL_SITES, false);
+        await broadcast("stop", ALL_SITES); // Before removal: finding the tabs needs this access.
         await chrome.permissions.remove({ origins: ALL_SITES });
-        await broadcast("stop", ALL_SITES);
       }
       status.textContent = watchAll.checked ? "Watching every site." : "Stopped watching every site.";
     } catch {
@@ -97,8 +97,8 @@ async function broadcast(type, matches) {
         await chrome.tabs.sendMessage(tab.id, { type: "start" }, { frameId: 0 });
       } else {
         await setScripts(id, [origin], false);
+        await broadcast("stop", [origin]); // Before removal: finding the tabs needs this access.
         await chrome.permissions.remove({ origins: [origin] });
-        await broadcast("stop", [origin]);
       }
       status.textContent = watch.checked ? "Automatic scans are on." : "Automatic scans are off.";
     } catch {
