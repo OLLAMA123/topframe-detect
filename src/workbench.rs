@@ -1003,8 +1003,17 @@ pub fn launch(args: &[String]) -> i32 {
         .with_min_inner_size([680.0, 460.0])
         .with_app_id("topframe-detect")
         .with_drag_and_drop(true);
-    let options = eframe::NativeOptions { viewport, persist_window: false, ..Default::default() };
-    match eframe::run_native("Top Frame Detect", options, Box::new(move |cc| Ok(Box::new(App::new(cc, smoke, minimized && !smoke))))) {
+    let run = |renderer| {
+        let options = eframe::NativeOptions { viewport: viewport.clone(), persist_window: false, renderer, ..Default::default() };
+        eframe::run_native("Top Frame Detect", options, Box::new(move |cc| Ok(Box::new(App::new(cc, smoke, minimized && !smoke)))))
+    };
+    let result = run(eframe::Renderer::Glow);
+    #[cfg(windows)]
+    let result = result.or_else(|error| {
+        eprintln!("OpenGL unavailable ({error}); using Direct3D.");
+        run(eframe::Renderer::Wgpu)
+    });
+    match result {
         Ok(()) => 0,
         Err(error) => {
             eprintln!("Top Frame Detect could not open a window: {error}");

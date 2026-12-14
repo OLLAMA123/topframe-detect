@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [features]
 default = ["gui", "c2pa"]
-gui = ["dep:eframe", "dep:rfd", "dep:arboard", "dep:notify"]
+gui = ["dep:eframe", "dep:rfd", "dep:arboard", "dep:notify", "dep:wgpu"]
 c2pa = ["dep:c2pa"]
 
 [dependencies]
@@ -39,6 +39,11 @@ eframe = { version = "0.33", default-features = false, features = ["glow", "defa
 rfd = { version = "0.15", optional = true }
 arboard = { version = "3", default-features = false, features = ["image-data"], optional = true }
 notify = { version = "8", optional = true }
+
+# Windows VMs and remote sessions often lack OpenGL 2: fall back to Direct3D 12 (or its WARP software device).
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.33", default-features = false, features = ["wgpu"], optional = true }
+wgpu = { version = "27", default-features = false, features = ["dx12", "wgsl"], optional = true }
 
 [profile.release]
 opt-level = 3
