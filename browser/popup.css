@@ -4,7 +4,7 @@ main{padding:16px;display:grid;gap:12px}
 header{display:flex;align-items:center;gap:10px}
 .mark{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:color-mix(in srgb,var(--accent) 17%,transparent);color:light-dark(#005cc2,#64adff);font-size:24px}
 h1,p{margin:0}h1{font-size:15px;font-weight:670}
-p{color:light-dark(#55555e,#adadb8);font-size:11px;line-height:1.5}
+p{color:light-dark(#55555e,#adadb8);font-size:12px;line-height:1.5}
 .switch{display:flex;justify-content:space-between;align-items:center;padding:10px 11px;border-radius:11px;background:light-dark(white,#292930);font-weight:600}
 input{accent-color:var(--accent);height:16px;width:16px}
 .actions{display:flex;gap:6px}
@@ -14,5 +14,7 @@ button:disabled{opacity:.55;cursor:default}
 details{background:light-dark(#ffffff,#292930);border-radius:10px;padding:9px 11px}
 summary{cursor:pointer;font-weight:600}
 .settings{display:grid;gap:5px;padding-top:9px}
-.settings label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px}
+.settings label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
 .settings select{color:inherit;min-width:90px}
+.group{display:grid;gap:4px}
+.summary{padding:8px 11px;border-radius:9px;background:light-dark(#fde8e7,#3a2224);color:light-dark(#a1251b,#ffb4ab);font-size:12px;font-weight:600}

@@ -45,45 +45,30 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     models = args.models.resolve()
     install(models)
+    run("cargo", "build", "--release", "--locked", timeout=3600)
+    executable = "topframe-detect.exe" if windows else "topframe-detect"
+    runtime = "onnxruntime.dll" if windows else "libonnxruntime.so"
     with tempfile.TemporaryDirectory(prefix="top-frame-build-") as directory:
         build = Path(directory)
-        frozen = build / "frozen"
-        scratch = build / "work"
-        spec = build / "spec"
-        spec.mkdir()
-        run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--name", "TopFrameDetect",
-            "--distpath", str(frozen), "--workpath", str(scratch), "--specpath", str(spec),
-            "--collect-binaries", "c2pa", "--collect-binaries", "onnxruntime",
-            "--exclude-module", "huggingface_hub", "--exclude-module", "sympy",
-            str(ROOT / "engine" / "detect.py"))
         app = build / "Top Frame Detect"
-        app.mkdir()
-        shutil.move(frozen / "TopFrameDetect", app / "worker")
-        shutil.copytree(ROOT / "browser", app / "browser")
         release_models = app / "models"
-        release_models.mkdir()
-        for model in ("image.onnx", "text.onnx", "tokenizer.json", "c2pa-trust.pem"):
+        release_models.mkdir(parents=True)
+        binary = app / executable
+        shutil.copy2(ROOT / "target" / "release" / executable, binary)
+        shutil.copytree(ROOT / "browser", app / "browser")
+        for model in ("image.onnx", "text.onnx", "tokenizer.json", "c2pa-trust.pem", runtime):
             shutil.copy2(models / model, release_models / model)
-        shutil.copy2(ROOT / "engine" / "models.json", release_models / "models.json")
+        shutil.copy2(ROOT / "models.json", release_models / "models.json")
         for document in ("LICENSE", "README.md", "THIRD_PARTY.md"):
             shutil.copy2(ROOT / document, app / document)
-        licenses = app / "RuntimeLicenses"
-        licenses.mkdir()
-        run(sys.executable, "scripts/runtime_licenses.py", str(licenses))
-        if windows:
-            launcher = app / "Start Top Frame Detect.cmd"
-            launcher.write_text('@echo off\nstart "" /MIN "%~dp0worker\\TopFrameDetect.exe" --gui\n', encoding="ascii")
-        else:
-            launcher = app / "topframe-detect"
-            launcher.write_text('#!/bin/sh\nexec "$(dirname "$0")/worker/TopFrameDetect" "$@"\n', encoding="utf-8")
-            launcher.chmod(0o755)
-        binary = app / "worker" / ("TopFrameDetect.exe" if windows else "TopFrameDetect")
+        run(sys.executable, "scripts/runtime_licenses.py", str(app / "RuntimeLicenses"), str(models))
         env = os.environ.copy()
         env.pop("TOPFRAME_MODELS", None)
+        env.pop("ORT_DYLIB_PATH", None)
         env["TOPFRAME_STATE"] = str(build / "smoke-state")
         if args.smoke_ui:
             prefix = [] if windows else ["xvfb-run", "--auto-servernum"]
-            run(*prefix, str(binary), "--ui-smoke", env=env, timeout=40)
+            run(*prefix, str(binary), "--ui-smoke", env=env, timeout=60)
         env["TOPFRAME_WORKER"] = str(binary)
         run(sys.executable, "tests/package_probe.py", env=env, timeout=150)
         architecture = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(platform.machine().lower(), platform.machine())

@@ -1,0 +1,52 @@
+[package]
+name = "topframe-detect"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Local detector for AI-generated text and images"
+repository = "https://github.com/OLLAMA123/topframe-detect"
+publish = false
+
+[[bin]]
+name = "topframe-detect"
+path = "src/main.rs"
+
+[features]
+default = ["gui", "c2pa"]
+gui = ["dep:eframe", "dep:rfd", "dep:arboard", "dep:notify", "dep:wgpu"]
+c2pa = ["dep:c2pa"]
+
+[dependencies]
+# The official ONNX Runtime 1.23.2 library is loaded at run time: it has the tuned
+# Arm and x86 int8 kernels and matches the evaluated 0.2 engine.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-20"] }
+tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-regex"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp", "gif"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+blake3 = { version = "1", default-features = false, features = ["std"] }
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"
+pdf-extract = "0.9"
+lopdf = { version = "0.36", default-features = false }
+regex = "1"
+memchr = "2"
+c2pa = { version = "0.92", default-features = false, features = ["rust_native_crypto"], optional = true }
+eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "accesskit", "wayland", "x11"], optional = true }
+rfd = { version = "0.15", optional = true }
+arboard = { version = "3", default-features = false, features = ["image-data"], optional = true }
+notify = { version = "8", optional = true }
+
+# Windows VMs and remote sessions often lack OpenGL 2: fall back to Direct3D 12 (or its WARP software device).
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.33", default-features = false, features = ["wgpu"], optional = true }
+wgpu = { version = "27", default-features = false, features = ["dx12", "wgsl"], optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -1,0 +1,13 @@
+/* Top Frame Detect marks: a thin red wavy underline (or a light wash) under AI passages, a red outline inside AI images. */
+::highlight(topframe-ai) {
+  text-decoration: underline wavy rgb(229 57 53 / 0.8);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+::highlight(topframe-ai-mark) {
+  background-color: rgb(255 82 82 / 0.17);
+}
+img[data-topframe-ai] {
+  outline: 2px solid rgb(229 57 53) !important;
+  outline-offset: -2px !important;
+}
