@@ -2,7 +2,7 @@
 
 A local detector for AI-generated text and images, written in Rust. The macOS menu bar app, the Windows and Linux Workbench, and the browser extension share one offline classifier. In the browser, AI images get a thin red outline and AI passages a light red underline. The graphite interface follows [Top Frame](https://github.com/OLLAMA123/top-frame).
 
-[Download the latest release](https://github.com/OLLAMA123/topframe-detect/releases/latest) · [0.3 release notes](docs/release-0.3.md) · [Accuracy and performance](docs/benchmark-0.3.md)
+[Download the latest release](https://github.com/OLLAMA123/topframe-detect/releases/latest) · [0.3 release notes](docs/release-0.3.0.md) · [Accuracy and performance](docs/benchmark-0.3.md)
 
 ## Install
 
@@ -12,7 +12,7 @@ A local detector for AI-generated text and images, written in Rust. The macOS me
 | Windows x64 | Windows x64 ZIP | Extract and open `topframe-detect.exe`. The package is unsigned. |
 | Linux x64 | Linux x64 tar.gz | Extract and run `./topframe-detect`. Built on Ubuntu 22.04. Requires a graphical session and standard X11/XWayland desktop libraries. |
 
-Keep the extracted files together. The download includes pinned, verified ONNX models and Microsoft's ONNX Runtime library.
+Keep the extracted files together. From 0.3.1 the app updates itself from GitHub releases once a day, verifying each download's SHA-256 checksum. Turn this off in Workbench → Settings, or run `topframe-detect --update` to check by hand. The download includes pinned, verified ONNX models and Microsoft's ONNX Runtime library.
 
 ## Scan and review
 
@@ -24,7 +24,7 @@ Keep the extracted files together. The download includes pinned, verified ONNX m
 
 ## Coverage and privacy
 
-Inference runs on this device. The extension may refetch visible image URLs from their existing host. It scores passages of at least 75 words near the viewport. Images on other hosts need **Watch every site** unless those hosts allow cross-origin reads. Frames and internal pages are not scanned. Automated scan sources start off. Workbench watches check direct folder children and cap each directory pass. Clipboard auto-scan on the portable Workbench handles readable text.
+Inference runs on this device. The desktop app's only network request is the daily update check to github.com. The extension may refetch visible image URLs from their existing host. It scores passages of at least 75 words near the viewport. Images on other hosts need **Watch every site** unless those hosts allow cross-origin reads. Frames and internal pages are not scanned. Automated scan sources start off. Workbench watches check direct folder children and cap each directory pass. Clipboard auto-scan on the portable Workbench handles readable text.
 
 History is session-only by default. Saving local history and retaining filenames are distinct opt-ins. Results are estimates. Low signal indicates the model found little AI evidence. Paraphrasing, mixed authorship, compression, and unseen generators can change scores.
 

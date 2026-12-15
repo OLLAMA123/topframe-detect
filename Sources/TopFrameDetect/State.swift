@@ -46,6 +46,34 @@ final class DetectState: ObservableObject {
         if let path = UserDefaults.standard.string(forKey: "watchFolder") {
             watchFolder(URL(fileURLWithPath: path, isDirectory: true))
         }
+        Task { await autoUpdate() }
+    }
+
+    /// Daily: the worker installs a newer GitHub release in place (exit 10), then the app relaunches into it.
+    private func autoUpdate() async {
+        while !Task.isCancelled {
+            if let worker = try? DetectorWorker.executable() {
+                let status = await Task.detached { () -> Int32 in
+                    let process = Process()
+                    process.executableURL = worker
+                    process.arguments = ["--update", "--auto"]
+                    process.standardOutput = FileHandle.nullDevice
+                    process.standardError = FileHandle.nullDevice
+                    guard (try? process.run()) != nil else { return -1 }
+                    process.waitUntilExit()
+                    return process.terminationStatus
+                }.value
+                if status == 10 {
+                    let relaunch = Process()
+                    relaunch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                    relaunch.arguments = ["-n", Bundle.main.bundlePath]
+                    try? relaunch.run()
+                    NSApp.terminate(nil)
+                    return
+                }
+            }
+            try? await Task.sleep(for: .seconds(24 * 3600))
+        }
     }
 
     func enqueue(_ request: ScanRequest, source: String, manual: Bool = false) {

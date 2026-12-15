@@ -136,6 +136,7 @@ enum Background {
     Clipboard(String),
     Changed(PathBuf),
     FolderLost(PathBuf),
+    Updated(String),
 }
 
 struct App {
@@ -220,6 +221,20 @@ impl App {
         };
         app.apply_style(&cc.egui_ctx);
         app.restart_sources(&cc.egui_ctx);
+        // The macOS menu bar app runs the updater itself; elsewhere the Workbench checks once a day.
+        if cfg!(not(target_os = "macos")) && !smoke {
+            crate::update::clean_up();
+            let (sender, ctx) = (app.event_sender.clone(), cc.egui_ctx.clone());
+            std::thread::Builder::new().name("update".into()).spawn(move || loop {
+                if Preferences::load().auto_update
+                    && let Ok(Some(tag)) = crate::update::update() {
+                        let _ = sender.send(Background::Updated(tag));
+                        ctx.request_repaint();
+                        return;
+                    }
+                std::thread::sleep(Duration::from_secs(24 * 3600));
+            }).expect("thread");
+        }
         app
     }
 
@@ -490,6 +505,9 @@ impl App {
                     self.watchers.remove(&folder);
                     self.notice = Some(format!("{folder} moved or became unavailable."));
                     self.save_prefs();
+                }
+                Background::Updated(tag) => {
+                    self.notice = Some(format!("Updated to {tag}. Restart Top Frame Detect to use it."));
                 }
                 _ => {}
             }
@@ -848,6 +866,7 @@ impl App {
                 (&mut p.watch_images, "Scan images in watched folders"),
                 (&mut p.watch_existing, "Scan existing files when starting watches"),
                 (&mut p.notify_flags, "Request attention when a background scan flags AI"),
+                (&mut p.auto_update, "Install updates from GitHub automatically"),
             ] {
                 ui.checkbox(value, label);
             }
