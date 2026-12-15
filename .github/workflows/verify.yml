@@ -90,5 +90,5 @@ jobs:
             shasum -a 256 -c "$package.sha256"
           done
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Top Frame Detect ${TAG#v}" --notes-file ../docs/release-0.3.md \
+            --title "Top Frame Detect ${TAG#v}" --notes-file "../docs/release-${TAG#v}.md" \
             Top-Frame-Detect-*

@@ -48,6 +48,7 @@ pub struct Preferences {
     pub export_timestamps: bool,
     pub confirm_large_batch: bool,
     pub notify_flags: bool,
+    pub auto_update: bool,
     pub scan: Map<String, Value>,
 }
 
@@ -75,6 +76,7 @@ impl Default for Preferences {
             export_timestamps: true,
             confirm_large_batch: true,
             notify_flags: true,
+            auto_update: true,
             scan: Map::new(),
         }
     }
